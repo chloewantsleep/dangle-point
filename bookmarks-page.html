@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookmarks</title>
+<style>
+/* All Bookmarks, the same way the bookmark folders open and the new-tab wall hangs: a white wall, one red yarn
+   per folder dropping from the top, white cards threaded on it through a punched hole (point). Moved and unsure
+   ones hang on a fork off the yarn. Dead ones tip off their torn hole and drop to the floor of the window, where
+   they stay, a little out of focus (dangle); their place on the yarn stays empty. */
+:root {
+  --wall: #FFFFFF; --paper: #FFFFFF; --ink: #1B1B1D; --muted: #6B6B70; --hover: #F4F4F6;
+  --yarn: #A8182C; --yarn-dark: #6A0C19; --fuzz: rgba(168,24,44,.22);
+  --gone: #A8182C; --moved: #A8730F; --alive: #2E9A63; --accent: #1F4FE0;
+  --f: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, "PingFang SC", sans-serif;
+  --cw: 250px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --wall: #1A1B1E; --paper: #26272B; --ink: #E8E8EA; --muted: #9A9AA2; --hover: #2E2F34;
+    --yarn: #D23A4E; --yarn-dark: #8E1A2B; --fuzz: rgba(210,58,78,.22); --gone: #E5596B; --moved: #E5B04A; --alive: #5BC98F; --accent: #86A2FF; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --wall: #1A1B1E; --paper: #26272B; --ink: #E8E8EA; --muted: #9A9AA2; --hover: #2E2F34;
+  --yarn: #D23A4E; --yarn-dark: #8E1A2B; --fuzz: rgba(210,58,78,.22); --gone: #E5596B; --moved: #E5B04A; --alive: #5BC98F; --accent: #86A2FF; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--wall); color: var(--ink); font: 13px/1.4 var(--f); }
+main { max-width: 1320px; margin: 0 auto; padding: 44px 40px 120px; }
+h1 { margin: 0; font-size: 34px; line-height: 1.1; letter-spacing: -.02em; font-weight: 650; }
+.sub { max-width: 720px; margin: 10px 0 0; font-size: 16px; color: var(--muted); }
+.count { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.count b { color: var(--gone); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 18px 0 0; color: var(--muted); font-size: 12.5px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.dot { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--alive); }
+.dot.moved { background: var(--moved); }
+.dot.unsure { background: var(--muted); }
+.dot.dead { background: none; border: 2px dashed var(--gone); }
+
+.wall { display: flex; flex-wrap: wrap; gap: 30px 10px; margin-top: 40px; }
+/* one folder: its name, then its yarn running down */
+.col { position: relative; width: 360px; padding: 0 0 40px; }
+.col h2 { position: relative; z-index: 2; margin: 0 0 0 0; padding: 0 0 0 0; width: 250px; text-align: center; font-size: 11px; font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.col h2 small { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 450; letter-spacing: .02em; text-transform: none; }
+.col h2 small em { font-style: normal; color: var(--gone); }
+.thread { position: relative; margin-top: 10px; padding-top: 30px; }
+svg.yarn { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; z-index: 0; }
+.yf { fill: none; stroke: var(--fuzz); stroke-width: 4.6; stroke-linecap: round; filter: url(#dp-hairy); }
+.ys { fill: none; stroke: var(--yarn); stroke-width: 3; stroke-linecap: round; filter: url(#dp-rough); }
+.yt { fill: none; stroke: var(--yarn-dark); stroke-width: 3; stroke-dasharray: 1.4 3.6; opacity: .4; filter: url(#dp-rough); }
+
+/* a card, threaded on the yarn through a punched hole; they overlap down the yarn */
+.card { position: relative; display: block; margin-top: -9px; color: inherit; text-decoration: none; outline: none; }
+.card:first-child { margin-top: 0; }
+.card:hover, .card:focus-visible { z-index: 10; }
+.in { position: relative; width: var(--cw); transform-origin: 50% 8px; transform: rotate(var(--r, 0deg)); }
+.in::after { content: ''; position: absolute; z-index: 3; left: calc(50% - 4px); top: 4px; width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(30,30,34,.55) 0 2.2px, rgba(0,0,0,.12) 3px, transparent 4px); }
+.in::before { content: ''; position: absolute; z-index: 4; left: calc(50% - 1.5px); top: -2px; width: 3px; height: 9px; border-radius: 1.5px;
+  background: linear-gradient(var(--yarn), var(--yarn-dark)); box-shadow: 0 0 1.5px var(--fuzz); }
+.body { display: flex; gap: 9px; padding: 17px 12px 11px; background: var(--paper); border-radius: 1px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.07), 0 10px 20px -12px rgba(0,0,0,.4); }
+.card:hover .body, .card:focus-visible .body { background: var(--hover); }
+.body .dot { margin-top: 4px; }
+.tx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tt { font-size: 12.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.why { color: var(--alive); font-weight: 500; }
+.moved .why { color: var(--moved); }
+.unsure .why { color: var(--muted); }
+.dead .why { color: var(--gone); }
+.dead .tt { text-decoration: line-through; text-decoration-color: var(--gone); color: var(--muted); }
+.dead .body { box-shadow: 0 0 0 1px color-mix(in srgb, var(--gone) 45%, transparent), 0 10px 20px -12px rgba(0,0,0,.4); }
+.wb { color: var(--accent); font-weight: 500; text-decoration: none; }
+.wb:hover { text-decoration: underline; }
+/* gone: its place on the yarn stays, empty */
+.card.vanished { visibility: hidden; pointer-events: none; }
+/* on its way to the floor of the window, and lying there */
+.fallen { position: fixed; z-index: 95; margin: 0; pointer-events: none; transform-origin: 50% 100%; }
+/* as a pop-up over the browser (?pop): no wall, no heading; every folder's yarn side by side from the top */
+html.pop, html.pop body { background: transparent; }
+html.pop main { max-width: none; padding: 14px 16px 40px; }
+html.pop main > h1, html.pop .sub, html.pop .count, html.pop .legend { display: none; }
+html.pop .wall { flex-wrap: nowrap; justify-content: center; gap: 0; margin-top: 0; }
+html.pop .col { flex: none; width: var(--colw); padding-bottom: 20px; }
+html.pop .col h2 { width: var(--cw); }
+html.pop .col h2 small { display: none; }
+.fallen.on-floor { pointer-events: auto; cursor: pointer; }
+@media (max-width: 600px) { main { padding: 28px 16px 80px; } h1 { font-size: 28px; } .col { width: 100%; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="dp-rough" x="-50%" y="-5%" width="200%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5"/></filter>
+  <filter id="dp-hairy" x="-50%" y="-5%" width="200%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2"/><feGaussianBlur stdDeviation=".3"/></filter>
+</defs></svg>
+<main>
+  <h1>Bookmarks</h1>
+  <p class="sub">Every address saved here, checked again. A bookmark is a pointer that was meant to last.</p>
+  <p class="count" id="count"></p>
+  <div class="legend">
+    <span><i class="dot"></i>still there</span>
+    <span><i class="dot moved"></i>moved: the address now leads somewhere else</span>
+    <span><i class="dot unsure"></i>not sure</span>
+    <span><i class="dot dead"></i>dangling: nothing at this address — it falls off</span>
+  </div>
+  <div class="wall" id="wall"></div>
+</main>
+<script>
+const D = /*DATA*/null;
+const $ = (id) => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const month = (ms) => new Date(ms).toLocaleDateString([], { month: 'short', year: 'numeric' });
+const wbDate = (ts) => new Date(Date.UTC(+ts.slice(0, 4), +ts.slice(4, 6) - 1, +ts.slice(6, 8))).toLocaleDateString([], { month: 'short', year: 'numeric' });
+const wbMs = (ts) => Date.UTC(+ts.slice(0, 4), +ts.slice(4, 6) - 1, +ts.slice(6, 8));
+const YEAR = 365.25 * 864e5;
+const decayOf = (b) => { const yrs = Math.max(0, (Date.now() - (b.last ? wbMs(b.last) : b.saved)) / YEAR); return { yrs, d: Math.max(0, Math.min(1, (yrs - 1) / 7)) }; };
+const full = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const B = (D && D.bookmarks) || [];
+const RANK = { alive: 0, moved: 1, unsure: 2, dead: 3 };
+const nDead = B.filter(b => b.kind === 'dead').length, nMoved = B.filter(b => b.kind === 'moved').length;
+$('count').append(B.length + ' bookmarks' + (D && D.checked ? ' · checked ' + new Date(D.checked).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) : '') + ' · ' + nMoved + ' moved · ');
+$('count').append(el('b', '', nDead + ' dangling'));
+
+// the yarn's x at the middle of a card
+const POP = new URLSearchParams(location.search).has('pop');
+let CW = 250, COLW = 360;
+if (POP) {
+  document.documentElement.classList.add('pop');
+  // fit all the folders side by side across the window
+  const nF = new Set(B.map(b => b.folder)).size || 1;
+  COLW = Math.max(180, Math.floor((innerWidth - 32 - 56) / nF)); // room on the right for the last folder's fork
+  CW = COLW - 34;
+  document.documentElement.style.setProperty('--cw', CW + 'px');
+  document.documentElement.style.setProperty('--colw', COLW + 'px');
+}
+const CX = CW / 2, FORK_GAP = POP ? 96 : 112, FORK_DX = Math.round(Math.min(64, CW * .3));
+const tell = (m) => { try { parent.postMessage(m, '*'); } catch (e) {} };
+const openB = (b, e) => tell({ dp: 'bm-open', b: { title: b.title, url: b.url }, mods: e ? { metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, button: e.button } : null });
+const lastCopy = (b) => 'https://web.archive.org/web/' + b.last + '/' + b.url;
+if (POP) {
+  // a click on the clear space (not on a card) closes it, like a folder; so does Esc
+  addEventListener('mousedown', (e) => { if (!e.target.closest('.card, .fallen')) tell({ dp: 'bm-close' }); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') tell({ dp: 'bm-close' }); });
+}
+function strand(svg, d) { for (const c of ['yf', 'ys', 'yt']) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', c); svg.appendChild(p); } }
+
+function card(b) {
+  const k = b.kind || 'alive';
+  const a = el('a', 'card ' + k); a.href = b.url; a.title = b.url; a._b = b;
+  const inn = el('div', 'in'), body = el('div', 'body'), tx = el('div', 'tx');
+  body.append(el('i', 'dot ' + k), tx);
+  tx.append(el('span', 'tt', b.title));
+  const m = el('div', 'm');
+  m.append('saved ' + month(b.saved) + ' · ');
+  if (k === 'dead') {
+    m.append(el('span', 'why', b.reason || 'nothing there'));
+    if (b.last) { m.append(' · '); const w = el('a', 'wb', 'last copy ' + wbDate(b.last) + ' ↗'); w.href = 'https://web.archive.org/web/' + b.last + '/' + b.url; m.append(w); }
+    else m.append(' · never archived');
+  } else if (k === 'moved') m.append(el('span', 'why', 'now goes to ' + (b.now || 'somewhere else')));
+  else if (k === 'unsure') m.append(el('span', 'why', 'not sure: ' + (b.reason || 'no clear answer')));
+  else m.append(el('span', 'why', 'still there'));
+  tx.append(m);
+  // each a little askew, the same way each time
+  const sk = Math.sin((b.title.length * 7.1 + b.saved / 8.64e7) * 12.9898) * 43758.5453;
+  inn.style.setProperty('--r', ((sk - Math.floor(sk)) * 5 - 2.5).toFixed(2) + 'deg');
+  inn.append(body); a.append(inn);
+  if (POP) a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const w = e.target.closest('.wb');
+    if (w) tell({ dp: 'bm-go', url: w.href, label: 'opened the last copy of ' + b.title.slice(0, 14) });
+    else openB(b, e);
+  });
+  if (POP) a.addEventListener('auxclick', (e) => { if (e.button === 1) { e.preventDefault(); openB(b, e); } });
+  return a;
+}
+
+const cols = [];
+[...new Set(B.map(b => b.folder))].forEach((f, fi) => {
+  const mine = B.filter(b => b.folder === f).sort((a, c) => (RANK[a.kind || 'alive'] - RANK[c.kind || 'alive']) || (a.kind === 'dead' && c.kind === 'dead' ? decayOf(a).yrs - decayOf(c).yrs : 0));
+  const nd = mine.filter(b => b.kind === 'dead').length;
+  const col = el('section', 'col');
+  const h = el('h2', '', f), sm = el('small', '', mine.length + ' saved');
+  if (nd) { sm.append(' · '); sm.append(el('em', '', nd + ' dangling')); }
+  h.append(sm); col.append(h);
+  const thread = el('div', 'thread');
+  mine.forEach(b => thread.append(card(b)));
+  col.append(thread);
+  $('wall').append(col);
+  cols.push({ col, thread, seed: fi + 1 });
+});
+
+// lay the yarn through each column once the cards are in place
+function hang({ col, thread, seed }) {
+  const rows = [...thread.querySelectorAll('.card')];
+  const forked = rows.filter(r => r.classList.contains('moved') || r.classList.contains('unsure'));
+  if (forked.length) forked[0].style.marginTop = FORK_GAP + 'px';
+  const H = thread.scrollHeight + 24;
+  const ph = (Math.sin(seed * 12.9898) * 43758.5453) % 1 * 6.283, len = 300 + (seed % 5) * 40;
+  const xAt = (y) => 6 * Math.sin(y / len * Math.PI + ph) * Math.min(1, y / 120);
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'yarn');
+  svg.setAttribute('width', COLW); svg.setAttribute('height', H); svg.style.height = H + 'px';
+  let d = '';
+  for (let y = 0; y <= H; y += 8) d += (d ? ' L ' : 'M ') + (CX + xAt(Math.max(0, y))).toFixed(1) + ' ' + y;
+  const main = document.createElementNS(NS, 'g'); strand(main, d); svg.append(main);
+  rows.forEach(r => { r.querySelector('.in').style.translate = xAt(r.offsetTop + 8).toFixed(1) + 'px 0'; });
+  let fork = null;
+  if (forked.length) {
+    const first = forked[0], last = forked[forked.length - 1], prev = first.previousElementSibling;
+    const y1 = first.offsetTop + 8, y0 = prev ? prev.offsetTop + prev.offsetHeight + 6 : Math.max(0, y1 - FORK_GAP - 20);
+    const yEnd = last.offsetTop + last.offsetHeight - 12, x0 = CX + xAt(y0), x1 = CX + FORK_DX, yA = y1 - 24, h0 = yA - y0;
+    const sway = (y) => 3.5 * Math.sin((y - yA) / 260 * Math.PI);
+    let fd = `M ${x0.toFixed(1)} ${y0} C ${(x0 + (x1 - x0) * .3).toFixed(1)} ${(y0 + h0 * .4).toFixed(1)}, ${x1} ${(yA - h0 * .55).toFixed(1)}, ${x1} ${yA}`;
+    for (let y = yA + 8; y <= yEnd + 8; y += 8) fd += ` L ${(x1 + sway(y)).toFixed(1)} ${y}`;
+    fork = document.createElementNS(NS, 'g'); strand(fork, fd); svg.append(fork);
+    forked.forEach(r => { r.querySelector('.in').style.translate = (FORK_DX + sway(r.offsetTop + 8)).toFixed(1) + 'px 0'; });
+    fork._y0 = y0; fork._y1 = yEnd;
+  }
+  thread.prepend(svg);
+  return { rows, svg, main, fork, forked, H };
+}
+
+// falling off: to the floor of the window, a hard landing, one bounce, lying there a while, slowly gone
+function dropToFloor(body, n, b) {
+  const rb = body.getBoundingClientRect();
+  const g = el('div', 'fallen ' + 'dead');
+  g.append(body.cloneNode(true));
+  g.style.left = rb.left + 'px'; g.style.top = rb.top + 'px'; g.style.width = rb.width + 'px';
+  document.body.append(g);
+  body.style.visibility = 'hidden';
+  const D = Math.max(40, innerHeight - 6 - rb.top - g.offsetHeight);
+  const tilt = (Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 6);
+  const t = Math.round(380 + Math.sqrt(D) * 22);
+  const dx = (n % 2 ? 1 : -1) * (30 + n * 46) + (Math.random() - .5) * 30, lie = (Math.random() - .5) * 7;
+  g.animate([
+    { transform: 'translate(0, 0) rotate(0deg)', opacity: .8, easing: 'cubic-bezier(.5,0,1,.5)' },
+    { transform: `translate(${dx * .8}px, ${D}px) rotate(${tilt}deg)`, opacity: .9, offset: .72, easing: 'cubic-bezier(0,.5,.5,1)' },
+    { transform: `translate(${dx * .92}px, ${D - 22}px) rotate(${tilt * .35}deg)`, offset: .86, easing: 'cubic-bezier(.5,0,1,.5)' },
+    { transform: `translate(${dx}px, ${D}px) rotate(${lie}deg)`, offset: .96 },
+    { transform: `translate(${dx}px, ${D}px) rotate(${lie}deg)`, opacity: .9 }], { duration: t / .72, fill: 'forwards' })
+    .finished.then(() => {
+      // it stays where it fell, going a little out of focus; it can still be picked up
+      g.animate([{ filter: 'blur(0px)', opacity: .9 }, { filter: 'blur(1.2px)', opacity: .78 }], { duration: 2500, delay: 600, easing: 'ease-out', fill: 'forwards' });
+      g.classList.add('on-floor');
+      g.title = b.title + ' — fell off the yarn' + (b.last ? '. Click for its last copy.' : '.');
+      g.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (POP) { if (b.last) tell({ dp: 'bm-go', url: lastCopy(b), label: 'opened the last copy of ' + b.title.slice(0, 14) }); else openB(b); }
+        else location.href = b.last ? lastCopy(b) : b.url;
+      });
+    }, () => {});
+}
+
+const HANG = (deg) => `rotate(${deg}deg)`;
+function play(c) {
+  const { rows, svg, fork, forked } = c;
+  const dead = rows.filter(r => r.classList.contains('dead'));
+  if (!full) return;
+  // the yarn drops down the column; the fork grows out of it; the cards drop on in turn
+  const step = 42;
+  svg.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], { duration: 260 + rows.length * step, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'backwards' });
+  if (fork) fork.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 120 + rows.indexOf(forked[0]) * step, fill: 'backwards' });
+  rows.forEach((r, i) => {
+    const inn = r.querySelector('.in'), skew = inn.style.getPropertyValue('--r') || '0deg';
+    inn.animate([{ transform: `translateY(-14px) rotate(${skew})`, opacity: 0 }, { transform: `rotate(${skew})`, opacity: 1 }],
+      { duration: 480, delay: 200 + i * step, easing: 'ease-out', fill: 'backwards' });
+  });
+  const settled = 200 + rows.length * step + 480;
+  // the moved ones hang on, a little crooked: they tip once and stay
+  forked.filter(r => r.classList.contains('moved')).forEach((r, n) => {
+    const inn = r.querySelector('.in'), skew = parseFloat(inn.style.getPropertyValue('--r')) || 0, rest = (n % 2 ? -1 : 1) * 4;
+    inn.animate([{ transform: HANG(skew) }, { transform: HANG(rest) }], { duration: 700, delay: settled - 300 + n * 160, easing: 'ease-in-out', fill: 'forwards' })
+      .finished.then((an) => { inn.style.setProperty('--r', rest + 'deg'); an.cancel(); }, () => {});
+  });
+  // the dead ones: the bottom one first, then up. Each tips once off its torn hole and drops to the floor.
+  dead.forEach((r, n) => {
+    const inn = r.querySelector('.in'), body = r.querySelector('.body');
+    const dc = decayOf(r._b), rest = 3 + 4 * dc.d, skew = parseFloat(inn.style.getPropertyValue('--r')) || 0;
+    const tip = inn.animate([{ transform: HANG(skew), easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: HANG(rest) }],
+      { duration: 700, delay: settled + (dead.length - 1 - n) * 220, fill: 'forwards' });
+    tip.finished.then(() => {
+      inn.style.transform = HANG(rest); tip.cancel();
+      r.style.height = r.offsetHeight + 'px';
+      dropToFloor(body, n, r._b);
+      r.classList.add('vanished');
+    }, () => {});
+  });
+}
+
+// each folder plays when it comes into view (a dead card at the bottom of a long page falls where you can see it)
+const placed = cols.map(hang);
+if (full) placed.forEach(c => { c.svg.style.visibility = 'hidden'; c.rows.forEach(r => r.querySelector('.in').style.opacity = '0'); });
+const io = new IntersectionObserver((es) => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  io.unobserve(e.target);
+  const c = placed[cols.findIndex(x => x.col === e.target)];
+  c.svg.style.visibility = ''; c.rows.forEach(r => r.querySelector('.in').style.opacity = '');
+  play(c);
+}), { threshold: .35 });
+cols.forEach(c => io.observe(c.col));
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dangle-Point Map</title>
+<link rel="stylesheet" href="pages.css">
+<style>
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; background: var(--page); }
+header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px max(20px, env(safe-area-inset-left, 0px)) 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+.count { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.count .dang { color: var(--gone); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { width: 26px; height: 10px; }
+.scroll { flex: 1; min-height: 0; overflow: auto; }
+.box { position: relative; }
+svg.edges { position: absolute; inset: 0; overflow: visible; }
+.lane { fill: var(--muted); font: 600 11px var(--f-ui); letter-spacing: .05em; text-transform: uppercase; }
+.track { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.edge { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.edge.dangling { stroke: var(--gone); stroke-dasharray: 5 3; }
+.tail { fill: var(--accent); }
+.tail.dangling { fill: var(--gone); }
+.ah { fill: var(--accent); }
+.ahd { fill: var(--page); stroke: var(--gone); stroke-width: 1.5; }
+.box .node { position: absolute; }
+.box .evs { position: absolute; margin-left: 14px; }
+.empty { margin: 15vh auto; max-width: 420px; padding: 0 20px; color: var(--muted); text-align: center; line-height: 1.6; }
+/* the record drops into place when the map opens */
+@media (prefers-reduced-motion: no-preference) {
+  .box .node, .box .evs { animation: drop .5s cubic-bezier(.3,1.4,.5,1) both; animation-delay: calc(var(--n, 0) * 18ms); }
+  @keyframes drop { from { transform: translateY(-14px) rotate(-2deg); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Dangle-Point Map</h1>
+    <div class="count" id="count"></div>
+  </div>
+  <div class="legend" aria-label="Legend">
+    <span><svg viewBox="0 0 26 10"><path d="M1 5h20" stroke="var(--accent)" stroke-width="1.5"/><path d="M19 1l6 4-6 4z" fill="var(--accent)"/></svg>a link you followed</span>
+    <span><svg viewBox="0 0 26 10"><path d="M1 5h20" stroke="var(--gone)" stroke-width="1.5" stroke-dasharray="5 3"/><path d="M19 1.5l5.5 3.5-5.5 3.5z" fill="var(--page)" stroke="var(--gone)" stroke-width="1.2"/></svg>a dangling pointer</span>
+    <span><svg viewBox="0 0 26 10"><path d="M13 0v10" stroke="var(--line)" stroke-width="1"/></svg>what dangles from a page</span>
+  </div>
+</header>
+<div class="scroll" id="scroll"></div>
+<script src="shared.js"></script>
+<script src="view.js"></script>
+<script src="map.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "dangle-browser",
+  "version": "1.0.0",
+  "description": "A browser whose every interaction hangs from the cursor.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "kiosk": "electron . --kiosk",
+    "site": "node site/build.mjs"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}

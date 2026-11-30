@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dangle Point</title>
+<meta name="description" content="Every link is a pointer. Dangle Point shows which ones still point at something, and what you left hanging.">
+<link rel="stylesheet" href="pages.css">
+<style>
+/* Layout: one narrow reading column hanging from a single thread down the left edge; each section is a chip on it. */
+:root { --col: 680px; --thread: var(--line); }
+body { background: var(--page); font-size: 16px; line-height: 1.6; overflow-x: clip; }
+.wrap { max-width: var(--col); margin: 0 auto; padding: 0 max(20px, env(safe-area-inset-left, 0px)) 80px max(20px, env(safe-area-inset-right, 0px)); position: relative; }
+.mono { font-family: var(--f-mono); font-size: .86em; }
+a { color: var(--accent); }
+a:hover { text-decoration-thickness: 2px; }
+
+/* hero */
+.hero { padding: 72px 0 40px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.eyebrow b { color: var(--accent); font-weight: 500; }
+h1 { margin: 14px 0 0; font-size: clamp(44px, 9vw, 76px); line-height: .95; letter-spacing: -.035em; font-weight: 750; text-wrap: balance; }
+h1 .knot { display: inline-block; width: .16em; height: .16em; margin: 0 .04em .12em; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.lede { margin: 22px 0 0; font-size: 21px; line-height: 1.45; max-width: 34ch; text-wrap: balance; }
+.lede em { font-style: normal; color: var(--gone); }
+
+/* the example paragraph: hover a link and its chip drops */
+.demo { margin: 40px 0 8px; padding: 26px 26px 22px; background: var(--panel); border-radius: 14px; font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.75; }
+.demo p { margin: 0; }
+.demo .note { margin-top: 18px; font-family: var(--f-ui); font-size: 12px; color: var(--muted); }
+.lk { position: relative; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; outline: none; }
+.lk.dead { text-decoration: underline wavy var(--gone); text-decoration-thickness: 1px; }
+.lk .chip { position: absolute; left: -6px; top: calc(100% + 12px); z-index: 2; width: min(270px, calc(100vw - 48px)); padding: 9px 12px 10px; font: 500 12.5px/1.35 var(--f-ui); color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 1px 2px rgba(10,14,20,.12), 0 14px 32px -12px rgba(10,14,20,.45);
+  opacity: 0; transform: translateY(-6px) rotate(-3deg); transform-origin: 18px 0; pointer-events: none; transition: opacity .15s, transform .32s cubic-bezier(.3,1.5,.5,1); }
+.lk .chip::before { content: ""; position: absolute; left: 17px; top: -13px; height: 12px; border-left: 1.5px solid var(--c); }
+.lk .chip::after { content: ""; position: absolute; left: 15.5px; top: -15px; width: 5px; height: 5px; border-radius: 50%; background: var(--c); }
+.lk:hover .chip, .lk:focus .chip { opacity: 1; transform: none; }
+.lk.dead .chip { border: 1px dashed var(--gone); }
+.chip .st { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+.chip .st i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.chip .st small { font-weight: 500; color: var(--muted); font-size: 11.5px; }
+.chip .ln { margin-top: 3px; color: var(--muted); font-size: 11.5px; }
+.chip .ln b { color: var(--ink); font-weight: 500; }
+.chip .bt { display: inline-block; margin-top: 7px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--accent); font-size: 11.5px; }
+@media (prefers-reduced-motion: reduce) { .lk .chip { transition: opacity .15s; transform: none; } }
+
+/* the thread the sections hang from */
+.sections { position: relative; margin-top: 56px; padding-left: 30px; }
+.sections::before { content: ""; position: absolute; left: 6px; top: -56px; bottom: 0; border-left: 1.5px solid var(--thread); }
+section { position: relative; padding: 4px 0 40px; }
+section::before { content: ""; position: absolute; left: -29px; top: 18px; width: 22px; border-top: 1.5px solid var(--thread); }
+section::after { content: ""; position: absolute; left: -28.5px; top: 14.5px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--sec, var(--muted)); }
+section.point { --sec: var(--accent); }
+section.gone { --sec: var(--gone); }
+h2 { margin: 0 0 10px; font-size: 25px; line-height: 1.2; letter-spacing: -.02em; font-weight: 700; text-wrap: balance; }
+h2 small { display: block; margin-bottom: 4px; font: 500 12px var(--f-mono); letter-spacing: .02em; color: var(--muted); }
+section p { margin: 0 0 12px; max-width: 62ch; }
+.states { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 16px 0 8px; padding: 0; list-style: none; }
+.states li { display: flex; gap: 9px; align-items: baseline; padding: 9px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 9px; font-size: 13.5px; line-height: 1.4; }
+.states li i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); transform: translateY(-1px); }
+.states li b { display: block; }
+.states li span { color: var(--muted); font-size: 12.5px; }
+
+/* a small drawn tree: pages hanging from the page that pointed to them */
+.mini { margin: 18px 0 6px; padding: 16px; background: var(--panel); border-radius: 12px; font-size: 13px; }
+.mini ul { list-style: none; margin: 0; padding: 0; }
+.mini .kids { margin-left: 14px; }
+.mini .kids > li { position: relative; padding: 6px 0 0 18px; --c: var(--accent); --ls: solid; }
+.mini .kids > li.d { --c: var(--gone); --ls: dashed; }
+.mini .kids > li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1.5px var(--ls) var(--c); }
+.mini .kids > li:last-child::before { bottom: auto; height: 27px; }
+.mini .kids > li::after { content: ""; position: absolute; left: 0; top: 27px; width: 12px; border-top: 1.5px var(--ls) var(--c); }
+.mini .kids > li > .node::before { content: ""; position: absolute; left: -8px; top: 50%; margin-top: -4.5px; border: 4.5px solid transparent; border-left: 6px solid var(--c); border-right: 0; }
+.mini .node { cursor: default; max-width: 360px; }
+.mini .evs { max-width: 330px; }
+
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 8px; }
+.compare div { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.compare b { display: block; margin-bottom: 4px; }
+.compare span { color: var(--muted); font-size: 14px; }
+@media (max-width: 520px) { .compare { grid-template-columns: 1fr; } }
+
+ol.steps { margin: 12px 0 0; padding-left: 22px; }
+ol.steps li { margin-bottom: 6px; }
+ul.keeps { margin: 12px 0 0; padding-left: 20px; }
+ul.keeps li { margin-bottom: 6px; }
+code { font-family: var(--f-mono); font-size: .86em; padding: 1px 5px; background: var(--panel); border-radius: 4px; }
+
+footer { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow"><b>0x7ffd5e8c</b> → en.wikipedia.org/wiki/Link_rot</div>
+    <h1>Dangle<span class="knot"></span>Point</h1>
+    <p class="lede">Every link is a pointer. Some still point at something. Some <em>point at nothing</em>, and some you simply let go of.</p>
+
+    <div class="demo">
+      <p>In Borges's story, a missing entry in a pirated encyclopedia points to
+        <span class="lk" tabindex="0" style="--c: hsl(152 55% 40%)">an invented world<span class="chip" role="tooltip">
+          <span class="st"><i></i>Still there <small>answers · 200</small></span>
+          <span class="ln" style="display:block">→ <b>Tlön, Uqbar, Orbis Tertius – Wikipedia</b></span>
+          <span class="ln" style="display:block">you were here <b>yesterday</b></span>
+        </span></span>,
+        a study of the web counts how many of its own citations have
+        <span class="lk" tabindex="0" style="--c: hsl(36 85% 48%)">already moved<span class="chip" role="tooltip">
+          <span class="st"><i></i>Moved <small>sent to the front page instead</small></span>
+          <span class="ln" style="display:block">no saved copy in the Wayback Machine</span>
+          <span class="bt">Look for a saved copy</span>
+        </span></span>,
+        and a 1998 homepage still
+        <span class="lk dead" tabindex="0" style="--c: var(--gone)">waits at its old address<span class="chip" role="tooltip">
+          <span class="st"><i></i>Dangling <small>no server answers here</small></span>
+          <span class="ln" style="display:block">last saved copy <b>13 Jun 2019</b></span>
+          <span class="ln" style="display:block">you have never been here</span>
+          <span class="bt">Open saved copy</span>
+        </span></span>.</p>
+      <p class="note">Example paragraph. Hover or tab to the three links to see what Dangle Point shows before you click.</p>
+    </div>
+  </header>
+
+  <div class="sections">
+    <section class="point">
+      <h2><small>01 · before you click</small>Hover a link, see where it still leads</h2>
+      <p>Rest the cursor on any link for a moment. A small chip drops from it on a thread. Dangle Point has asked that one address for its page, read only as far as the title, and stopped. You never leave the page you are on.</p>
+      <ul class="states">
+        <li style="--c: hsl(152 55% 40%)"><i></i><div><b>Still there</b><span>The address answers. You see the title of the page it leads to.</span></div></li>
+        <li style="--c: hsl(36 85% 48%)"><i></i><div><b>Moved</b><span>It sends you somewhere else, often just the front page.</span></div></li>
+        <li style="--c: var(--gone)"><i></i><div><b>Dangling</b><span>Nothing answers, or the page says “not found”. The last saved copy is one click away.</span></div></li>
+        <li style="--c: hsl(268 50% 55%)"><i></i><div><b>Locked</b><span>The page is there but closed to visitors: a login or a paywall.</span></div></li>
+      </ul>
+      <p>Dead links you have hovered stay marked on the page with a wavy red underline. The chip also says whether you have been there before, and whether it is already open in another tab.</p>
+    </section>
+
+    <section class="point">
+      <h2><small>02 · where you have been</small>Every page hangs from the page that pointed to it</h2>
+      <p>Open the side panel from the toolbar. Each page you visit sits under the page whose link sent you there, joined by an arrow carrying the link's words. An address you typed starts its own root, because nothing pointed there. Under each page, on a thin thread, hang the things you did on it.</p>
+      <div class="mini" aria-label="Example of the side panel">
+        <ul>
+          <li>
+            <div class="node"><i style="--h: 210"></i><div class="tt"><b>Link rot – Wikipedia</b><span>typed · en.wikipedia.org/wiki/Link_rot</span></div></div>
+            <ul class="evs"><li class="ev"><span class="ev-t">14:02:11</span><span class="ev-tag"><i style="--h: 268"></i><span>looked at Link rot</span></span></li><li class="ev"><span class="ev-t">14:03:40</span><span class="ev-tag"><i style="--h: 32"></i><span>copied “reference rot”</span></span></li></ul>
+            <ul class="kids">
+              <li><div class="node"><i style="--h: 30"></i><div class="tt"><b>Wayback Machine</b><span>“Internet Archive” · web.archive.org</span></div></div></li>
+              <li class="d"><div class="node closed"><i style="--h: 120"></i><div class="tt"><b>Perma.cc</b><span>“Perma.cc” · faded away · perma.cc</span></div></div></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+      <p>The map shows the same trace as one row per tab, so you can see a link leave one tab and land in another. Both are examples here; yours are drawn from your own browsing.</p>
+    </section>
+
+    <section class="gone">
+      <h2><small>03 · what you let go</small>Tabs you stop looking at fade</h2>
+      <p>A tab nobody has looked at for a while moves into a grey <b>Fading</b> group. Opening it brings it back. If you turn it on, faded tabs are eventually let go. Their pages stay in the trace, dashed, and every arrow that led to them turns red. That arrow is a dangling pointer: the reference is still there, the thing it referred to is not.</p>
+    </section>
+
+    <section>
+      <h2><small>04 · the idea</small>A dangling pointer</h2>
+      <p>In programming, a <i>dangling pointer</i> still holds the address of memory that has already been freed. Follow it and you reach whatever happens to be there now, or nothing. The web is full of them: links to pages that have moved or disappeared. So is every browser: tabs opened, read and forgotten, still hanging on.</p>
+      <p>Interfaces show what is there. They rarely show what you have stopped seeing, so the unseen and the gone look the same. Dangle Point makes both visible: what still dangles from you, and where each pointer actually leads.</p>
+    </section>
+
+    <section class="point">
+      <h2><small>05 · not an archive</small>The archive keeps pages. Dangle Point keeps pointers.</h2>
+      <div class="compare">
+        <div><b>The Wayback Machine</b><span>Saves what a page looked like at a moment. You ask it about an address and a date.</span></div>
+        <div><b>Dangle Point</b><span>Traces where each link leads now, which page sent you there, and what you left hanging.</span></div>
+      </div>
+      <p>The two work together. When a link dangles, Dangle Point hands you the archive's last saved copy. When a page matters to you, “Save a copy now” asks the archive to keep it, so the pointer never has to dangle.</p>
+    </section>
+
+    <section>
+      <h2><small>06 · what it keeps</small>Your trace stays in this browser</h2>
+      <ul class="keeps">
+        <li>The addresses and titles of pages you visit, the words of the links you follow, and short labels for what you did. Never the text of the pages.</li>
+        <li>All of it is stored in this browser only. Nothing is sent to us; there is no “us” server.</li>
+        <li>Hovering a link asks that one address for its page, without your cookies, so no account of yours is involved. The site does see a visit from your connection.</li>
+        <li>A link's address goes to the Wayback Machine only when that link is dead, or when you press a button that asks for it.</li>
+        <li>“Clear the trace” in the side panel removes everything.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2><small>07 · two halves</small>A tool, and a speculation</h2>
+      <p>This extension works inside the browser you already use. Its other half is the <b>Dangle Point browser</b>, a speculative browser with no tab bar, where nothing sits side by side: every page hangs from the page that pointed to it, and everything you do hangs from the cursor. The extension is what can be done today; the browser asks what browsing could be.</p>
+    </section>
+
+    <section>
+      <h2><small>08 · start</small>Install it</h2>
+      <ol class="steps">
+        <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</li>
+        <li>Choose <b>Load unpacked</b> and pick the <code>extension</code> folder.</li>
+        <li>Pin Dangle Point to the toolbar and click it to open the side panel.</li>
+        <li>Browse as usual. Hover a link to check it before you click.</li>
+      </ol>
+    </section>
+  </div>
+
+  <footer>Dangle Point · Chloe Ni · <i>Parts of Speech: Reimagining Computing through Verbs</i>, Harvard GSD, Fall 2026</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "_about": "Hand-written visits added to the profile for the demo (main.js merges them in). Dates are real dates, not shifted. The Slow Interfaces Lab page is made up: it answers 404 today, and these visits are how it was reached while it 'still existed'.",
+  "visits": [
+    { "at": "2016-06-14T10:22", "url": "https://en.wikipedia.org/wiki/Slow_Interfaces_Lab", "title": "Slow Interfaces Lab - Wikipedia", "how": "link", "via": "Slow Interfaces Lab", "fromUrl": "https://cscw.acm.org/2016/", "fromTitle": "CSCW 2016 · San Francisco" },
+    { "at": "2018-02-03T21:40", "url": "https://en.wikipedia.org/wiki/Slow_Interfaces_Lab", "title": "Slow Interfaces Lab - Wikipedia", "how": "typed" },
+    { "at": "2021-10-20T15:05", "url": "https://en.wikipedia.org/wiki/Slow_Interfaces_Lab", "title": "Slow Interfaces Lab - Wikipedia", "how": "link", "via": "slow interfaces lab", "fromUrl": "https://www.google.com/search?q=slow+interfaces+lab", "fromTitle": "slow interfaces lab - Google Search" },
+    { "at": "2024-03-12T14:20", "url": "https://en.wikipedia.org/wiki/Slow_Interfaces_Lab", "title": "Slow Interfaces Lab - Wikipedia", "how": "link", "via": "Slow Interfaces Lab", "fromUrl": "https://en.wikipedia.org/wiki/Computer-supported_cooperative_work", "fromTitle": "Computer-supported cooperative work - Wikipedia" },
+    { "at": "2024-09-30T09:12", "url": "https://en.wikipedia.org/wiki/Slow_Interfaces_Lab", "title": "Slow Interfaces Lab - Wikipedia", "how": "link", "via": "the lab's page", "fromUrl": "https://en.wikipedia.org/wiki/Link_rot", "fromTitle": "Link rot - Wikipedia" }
+  ]
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wayback Machine · Dangle Point</title>
+<link rel="stylesheet" href="pages.css">
+<style>
+body { background: var(--panel); min-height: 100vh; font-size: 13.5px; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 28px 20px 60px; }
+header h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+header p { margin: 6px 0 0; color: var(--muted); max-width: 640px; line-height: 1.5; }
+.bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px -20px 0; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.bar input { flex: 1; min-width: 180px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; }
+.bar input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.bar small { color: var(--muted); font-variant-numeric: tabular-nums; }
+h2 { margin: 26px 0 8px; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.k { position: relative; margin: 0 0 10px; padding: 12px 14px 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.k::before { content: ''; position: absolute; left: -1px; top: 12px; bottom: 12px; border-left: 3px solid var(--accent); border-radius: 2px; }
+.k.dead::before { border-left-color: var(--gone); }
+.k .t { font-weight: 650; font-size: 14.5px; overflow-wrap: anywhere; }
+.k .u { margin-top: 2px; font-size: 12px; overflow-wrap: anywhere; }
+.k .u a { color: var(--muted); }
+.k .m { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.k .m b { color: var(--ink); font-weight: 500; }
+.k .m .st { font-weight: 600; }
+.k .m .st.alive { color: var(--alive); }
+.k .m .st.dead { color: var(--gone); }
+.k textarea { display: block; width: 100%; min-height: 36px; margin-top: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 12.5px; line-height: 1.45; resize: vertical; }
+.k textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--card); }
+.k .act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.k .act .btn { height: 26px; padding: 0 10px; font-size: 12px; }
+.k .err { margin-top: 6px; color: var(--gone); font-size: 12px; }
+.k .act .pub { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 12px; color: var(--muted); cursor: pointer; }
+.k .act .pub.on, .k .act .pub:has(input:checked) { color: var(--accent); font-weight: 600; }
+.k .act .pub input { accent-color: var(--accent); margin: 0; }
+.pubn { color: var(--accent) !important; font-weight: 600; }
+.exmsg { margin: 8px 0 0; min-height: 1em; font-size: 12.5px; color: var(--muted); }
+.empty { margin: 48px 0; color: var(--muted); text-align: center; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Wayback Machine</h1>
+    <p>Pages you kept with Dangle Point, as files in <b>Downloads / Dangle Point</b>. They live only on this computer, and they stay
+      readable after the page itself moves, changes or disappears. Each one remembers where you were when you kept it.</p>
+  </header>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search titles, addresses and notes" aria-label="Search kept copies">
+    <small id="n"></small>
+    <small id="pubn" class="pubn"></small>
+    <button class="btn" id="export" type="button" title="Write the copies marked “Publish” to archive.json, for the website">Export for the website</button>
+  </div>
+  <p id="exmsg" class="exmsg" role="status"></p>
+  <main id="list"></main>
+</div>
+<script src="shared.js"></script>
+<script src="view.js"></script>
+<script src="kept.js"></script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Tab</title>
+<style>
+:root {
+  --wall: #FFFFFF; --paper: #FFFFFF; --ink: #1B1B1D; --muted: #6B6B70; --yarn: #A8182C; --yarn-dark: #6A0C19; --fuzz: rgba(168,24,44,.22); --gone: #A8182C;
+  --f-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, "PingFang SC", "Noto Sans SC", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --wall: #1A1B1E; --paper: #26272B; --ink: #E8E8EA; --muted: #9A9AA2; --yarn: #D23A4E; --yarn-dark: #8E1A2B; --fuzz: rgba(210,58,78,.22); --gone: #E5596B; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--wall); color: var(--ink); font: 13px/1.4 var(--f-ui); user-select: none; -webkit-user-select: none; }
+/* A wall, like an index page of a magazine: a few lengths of red yarn run from the top of the page to the bottom.
+   Every link is a print pinned beside one of them, the yarn wound once round its pin: point. The picture and the
+   first line come from the page itself, fetched now, so a print shows only what is still there. A link that points
+   at nothing has no picture to show; its print hangs crooked from its one pin, empty, and swings: dangle. */
+#yarn { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+.fuzz { fill: none; stroke: var(--fuzz); stroke-width: 4.6; stroke-linecap: round; filter: url(#hairy); }
+.strand { fill: none; stroke: var(--yarn); stroke-width: 3; stroke-linecap: round; filter: url(#rough); }
+.twist { fill: none; stroke: var(--yarn-dark); stroke-width: 3; stroke-dasharray: 1.4 3.6; stroke-linecap: butt; opacity: .4; filter: url(#rough); }
+.pin { fill: url(#steel); filter: drop-shadow(1.5px 2.5px 1.5px rgba(0,0,0,.35)); }
+a.print { position: absolute; z-index: 1; width: var(--w); border-radius: 6px; color: inherit; text-decoration: none; background: var(--paper); padding: 8px 8px 10px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.06), 0 12px 24px -14px rgba(0,0,0,.35); transform-origin: var(--ox) var(--oy); transition: translate .25s, box-shadow .25s; }
+a.print:hover { translate: 0 -2px; box-shadow: 0 1px 1px rgba(0,0,0,.06), 0 16px 28px -12px rgba(0,0,0,.4); }
+a.print .img { border-radius: 3px; height: calc(var(--w) * .72); background: color-mix(in srgb, var(--wall) 70%, var(--muted)) center / cover no-repeat; filter: grayscale(1) contrast(1.05); transition: filter .35s; }
+a.print:hover .img { filter: none; }
+a.print .img.none { display: grid; place-items: center; background: var(--wall); filter: none; font: 600 44px/1 Georgia, serif; color: var(--muted); }
+a.print .cap { margin-top: 8px; font-size: 12.5px; font-weight: 500; line-height: 1.3; color: var(--ink); }
+a.print .cap.wait { color: var(--muted); }
+/* dangling: nothing came back. An empty frame, hanging from one pin, swinging under its own weight */
+a.print.dead .img { background: transparent; border: 1.5px dashed color-mix(in srgb, var(--gone) 60%, transparent); filter: none; display: grid; place-items: center; }
+a.print.dead .img::after { content: 'nothing at this address'; font-size: 11px; color: var(--gone); letter-spacing: .02em; }
+a.print.dead .cap { color: var(--gone); text-decoration: line-through; text-decoration-color: var(--gone); }
+a.print.dead { animation: dangle 3.2s ease-in-out infinite alternate; }
+a.print.dead:hover { animation-duration: 1.2s; translate: none; }
+@keyframes dangle { from { transform: rotate(var(--a0)); } to { transform: rotate(var(--a1)); } }
+a.print.falling { animation: fall 1.6s cubic-bezier(.45,0,.55,1) forwards; }
+@keyframes fall { 0% { transform: rotate(0deg); } 35% { transform: rotate(var(--a2)); } 55% { transform: rotate(var(--a3)); } 75% { transform: rotate(var(--a4)); } 100% { transform: rotate(var(--a0)); } }
+@media (prefers-reduced-motion: reduce) { a.print.dead, a.print.falling { animation: none; transform: rotate(var(--a0)); } }
+/* a search box, and History under it, the way a search engine's home page has its box and buttons: a strip of paper
+   laid over the middle yarn */
+.find { position: fixed; z-index: 3; left: 50%; top: 50%; width: min(560px, calc(100% - 32px)); transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.box { position: relative; width: 100%; }
+.box svg { position: absolute; left: 16px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: var(--muted); pointer-events: none; }
+#q { width: 100%; height: 46px; padding: 0 186px 0 44px; border: 0; border-radius: 12px; background: var(--paper); color: var(--ink); font: 15px var(--f-ui); outline: none;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06), 0 14px 28px -14px rgba(0,0,0,.4); }
+#q:focus { box-shadow: 0 0 0 1.5px var(--yarn), 0 14px 28px -14px rgba(0,0,0,.4); }
+#q::placeholder { color: transparent; }
+/* Search, inside the box on the right */
+.box .in { position: absolute; right: 6px; top: 6px; display: flex; gap: 6px; }
+.box .in button { height: 34px; padding: 0 14px; box-shadow: none; }
+.box .hist { background: color-mix(in srgb, var(--ink) 6%, var(--paper)); color: var(--ink); }
+.box .hist:hover { background: color-mix(in srgb, var(--yarn) 12%, var(--paper)); color: var(--yarn); }
+.box .go { background: var(--ink); color: var(--paper); }
+.box .go:hover { background: var(--yarn); }
+/* questions roll up through the empty box, one every few seconds; click one to ask it */
+.ask { position: absolute; left: 44px; right: 190px; top: 0; height: 46px; overflow: hidden; pointer-events: none; }
+.ask span { position: absolute; left: 0; top: 0; max-width: 100%; height: 46px; line-height: 46px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--muted); font: 15px/46px var(--f-ui); cursor: pointer; pointer-events: auto; transition: transform .6s cubic-bezier(.3,0,.2,1), opacity .6s, color .15s; }
+.ask span:hover { color: var(--yarn); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--yarn) 50%, transparent); }
+.ask span.in { transform: translateY(100%); opacity: 0; }
+.ask span.out { transform: translateY(-100%); opacity: 0; }
+.ask[hidden] { display: none; }
+.find .btns { display: flex; gap: 10px; }
+.find button { height: 34px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--paper); color: var(--ink); font: 500 13px var(--f-ui); cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 8px 16px -10px rgba(0,0,0,.4); }
+.find button:hover { background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
+</style>
+</head>
+<body>
+<svg id="yarn" aria-hidden="true">
+  <defs>
+    <filter id="rough" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5"/></filter>
+    <filter id="hairy" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2"/><feGaussianBlur stdDeviation=".3"/></filter>
+    <radialGradient id="steel" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#C9CDD2"/><stop offset=".85" stop-color="#7E848B"/><stop offset="1" stop-color="#5C6168"/></radialGradient>
+  </defs>
+</svg>
+<div id="wall"></div>
+<form class="find" id="find" autocomplete="off" role="search">
+  <div class="box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
+    <input id="q" type="text" placeholder="Search or type an address" aria-label="Search or type an address">
+    <div class="ask" id="ask" aria-live="polite"></div>
+    <div class="in"><button type="button" class="hist" id="hist">History</button><button type="submit" class="go">Search</button></div></div>
+</form>
+<script>
+const LINKS = [
+  ['Tlön, Uqbar, Orbis Tertius', 'https://en.wikipedia.org/wiki/Tl%C3%B6n,_Uqbar,_Orbis_Tertius'],
+  ['George Berkeley', 'https://en.wikipedia.org/wiki/George_Berkeley'],
+  ['Link rot', 'https://en.wikipedia.org/wiki/Link_rot'],
+  ['Dangling pointer', 'https://en.wikipedia.org/wiki/Dangling_pointer'],
+  ['The Origin of the Work of Art', 'https://en.wikipedia.org/wiki/The_Origin_of_the_Work_of_Art'],
+  ['Slow Interfaces Lab', 'https://en.wikipedia.org/wiki/Slow_Interfaces_Lab']   // made up: there is no such page (404), for the demo: it dangles
+];
+// covers chosen by hand, in place of the picture the page itself offers
+const COVERS = {
+  'Tlön, Uqbar, Orbis Tertius': { src: 'covers/tlon.png', fit: 'contain', bg: '#000' },
+  'Link rot': { src: 'covers/link-rot.png', fit: 'cover' }
+};
+// where each print hangs: which length of yarn, which side of it, how far down the wall
+const SLOTS = [
+  { line: 0, side: 1, y: .10 }, { line: 1, side: -1, y: .17 }, { line: 2, side: 1, y: .08 },
+  { line: 0, side: -1, y: .50 }, { line: 1, side: 1, y: .53 }, { line: 2, side: -1, y: .46 }
+];
+const LINES = [.22, .5, .78];
+const wall = document.getElementById('wall'), svg = document.getElementById('yarn');
+const NS = 'http://www.w3.org/2000/svg';
+const prints = LINKS.map(([name, href], i) => {
+  const a = document.createElement('a'); a.className = 'print'; a.href = href;
+  const img = document.createElement('div'); img.className = 'img';
+  const cap = document.createElement('div'); cap.className = 'cap wait'; cap.textContent = name;
+  a.append(img, cap); wall.appendChild(a);
+  return { a, img, cap, name, href, slot: SLOTS[i] };
+});
+
+// a seeded wobble, so the yarn lies the same way every time the page is drawn
+const rnd = (s) => { const x = Math.sin(s * 9301 + 49297) * 233280; return x - Math.floor(x); };
+
+function layout() {
+  const W = innerWidth, H = innerHeight;
+  // the search box sits in the middle, like a search engine's home page; the prints hang in a row above it and a row
+  // below it, each a little staggered (as they were), sized to fit their band
+  const band = Math.max(150, H / 2 - 64 - 22), w = Math.max(96, Math.min(190, W * .135, (band - 34 - 52) / .72));
+  const rowTop = (y) => y < .3 ? 16 + (y - .08) / .09 * 26 : H / 2 + 76 + (y - .46) / .07 * 22;
+  const pins = LINES.map(() => []);
+  prints.forEach((p) => {
+    const lx = LINES[p.slot.line] * W, top = Math.round(rowTop(p.slot.y)), side = p.slot.side;
+    // the print's top corner nearest the yarn sits just off it; the pin goes through that corner
+    const left = side > 0 ? lx + 5 : lx - 5 - w;
+    const pin = { x: side > 0 ? left + 9 : left + w - 9, y: top + 9 };
+    p.a.style.setProperty('--w', w + 'px');
+    p.a.style.left = left + 'px'; p.a.style.top = top + 'px';
+    p.a.style.setProperty('--ox', (pin.x - left) + 'px'); p.a.style.setProperty('--oy', (pin.y - top) + 'px');
+    // hanging from a top corner, its weight pulls the far side down
+    const s = side > 0 ? 1 : -1;
+    p.a.style.setProperty('--a0', (s * 17) + 'deg'); p.a.style.setProperty('--a1', (s * 26) + 'deg');
+    p.a.style.setProperty('--a2', (s * 34) + 'deg'); p.a.style.setProperty('--a3', (s * 12) + 'deg'); p.a.style.setProperty('--a4', (s * 25) + 'deg');
+    p.pin = pin;
+    pins[p.slot.line].push(p);
+  });
+  // the yarn: from above the top of the page to below the bottom, wandering a little, wound once round each pin
+  svg.querySelectorAll('path, circle').forEach(n => n.remove());
+  LINES.forEach((f, li) => {
+    const lx = f * W, stops = pins[li].slice().sort((a, b) => a.pin.y - b.pin.y);
+    let x = lx + (rnd(li) - .5) * 6, y = -20, k = li * 17;
+    let d = `M ${x.toFixed(1)} ${y}`;
+    const to = (tx, ty) => {
+      const c1x = x + (rnd(++k) - .5) * 5, c2x = tx + (rnd(++k) - .5) * 5;
+      d += ` C ${c1x.toFixed(1)} ${(y + (ty - y) * .35).toFixed(1)}, ${c2x.toFixed(1)} ${(y + (ty - y) * .7).toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+      x = tx; y = ty;
+    };
+    for (const p of stops) {
+      const { x: px, y: py } = p.pin, s = p.slot.side, r = 7;
+      to(lx + (rnd(++k) - .5) * 5, py - 80);
+      // across to the pin, once round it, and back down to the line
+      to(px, py - r);
+      const sw = s > 0 ? 1 : 0;
+      d += ` A ${r} ${r} 0 1 ${sw} ${(px).toFixed(1)} ${(py + r).toFixed(1)} A ${r} ${r} 0 0 ${sw} ${(px - s * r * .9).toFixed(1)} ${(py - 2).toFixed(1)}`;
+      x = px - s * r * .9; y = py - 2;
+      to(lx + (rnd(++k) - .5) * 5, py + 80);
+    }
+    to(lx + (rnd(++k) - .5) * 8, H + 20);
+    for (const cls of ['fuzz', 'strand', 'twist']) {
+      const e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); e.setAttribute('class', cls); svg.appendChild(e);
+    }
+    for (const p of stops) {
+      const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', p.pin.x); c.setAttribute('cy', p.pin.y); c.setAttribute('r', 4.2); c.setAttribute('class', 'pin');
+      svg.appendChild(c);
+    }
+  });
+}
+
+// ask each page whether it is still there; what comes back goes on the print
+const summary = (href) => 'https://en.wikipedia.org/api/rest_v1/page/summary/' + href.split('/wiki/')[1];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+prints.forEach((p, i) => {
+  fetch(summary(p.href), { cache: 'no-store' }).then((r) => {
+    if (r.status === 404 || r.status === 410) return { gone: r.status };
+    if (!r.ok) return { unsure: r.status };
+    return r.json();
+  }).then((d) => {
+    p.cap.classList.remove('wait');
+    if (d.gone) {
+      // pinned like the others; a moment later it gives way at one side and swings down from its one pin
+      p.a.classList.add('dead');
+      if (!calm) {
+        p.a.style.animation = 'none';
+        setTimeout(() => {
+          p.a.style.animation = ''; p.a.classList.add('falling');
+          p.a.addEventListener('animationend', () => p.a.classList.remove('falling'), { once: true });
+        }, 900 + i * 60);
+      }
+      return;
+    }
+    if (d.unsure) return;
+    const cover = COVERS[p.name], src = cover ? cover.src : d.thumbnail && d.thumbnail.source;
+    if (cover) { p.img.style.backgroundSize = cover.fit; if (cover.bg) p.img.style.backgroundColor = cover.bg; }
+    if (src) p.img.style.backgroundImage = `url("${src}")`;
+    else { p.img.classList.add('none'); p.img.textContent = p.name.replace(/^The /, '').charAt(0); }
+  }).catch(() => p.cap.classList.remove('wait'));
+});
+
+layout();
+addEventListener('resize', layout);
+// the box goes where the address bar goes (the app does the searching); History opens the history card
+const html = document.documentElement, qIn = document.getElementById('q'), ask = document.getElementById('ask');
+const search = (q) => { q = q.trim(); if (!q) return; html.dataset.dpQuery = q; dispatchEvent(new Event('dp-search')); };
+// questions about things that went away (or nearly): each one leads into pages already on the history wall
+const QUESTIONS = [
+  'What happened to Google Reader?', 'Where did GeoCities go?', 'Who coined the word hypertext?', 'Why do links rot?',
+  'What was the Memex?', 'Is Vine still online?', 'What did Ted Nelson want from Xanadu?', 'How long does a web page last?',
+  'What is a dangling pointer?', 'Who keeps the Wayback Machine running?', 'What happened to del.icio.us?', 'Is Flash gone for good?'
+];
+let qi = Math.floor(Math.random() * QUESTIONS.length), cur = null, hoverAsk = false;
+function roll() {
+  if (qIn.value || hoverAsk) return;
+  const next = document.createElement('span'); next.className = 'in'; next.textContent = QUESTIONS[qi = (qi + 1) % QUESTIONS.length];
+  next.title = 'Ask this';
+  next.addEventListener('click', () => search(next.textContent));
+  next.addEventListener('mouseenter', () => { hoverAsk = true; }); next.addEventListener('mouseleave', () => { hoverAsk = false; });
+  ask.append(next); next.getBoundingClientRect();
+  next.classList.remove('in');
+  if (cur) { const old = cur; old.classList.add('out'); setTimeout(() => old.remove(), 700); }
+  cur = next;
+}
+roll(); setInterval(roll, 3200);
+qIn.addEventListener('input', () => { ask.hidden = !!qIn.value; });
+document.getElementById('find').addEventListener('submit', (e) => {
+  e.preventDefault();
+  search(qIn.value || (cur ? cur.textContent : ''));   // an empty box asks the question showing in it
+});
+document.getElementById('hist').addEventListener('click', () => dispatchEvent(new Event('dp-open-wall')));
+</script>
+</body>
+</html>

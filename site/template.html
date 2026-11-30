@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Research Archive · Dangle Point</title>
+<meta name="description" content="Pages kept while following links. Some still point somewhere; for the ones that dangle, the copy here is what's left.">
+<style>
+:root {
+  --page: #FFFFFF; --panel: #EDEFF3; --card: #FFFFFF; --hover: #E4E8EE; --ink: #171A20; --muted: #5E6674; --line: #CDD3DB;
+  --accent: #1F4FE0; --on-accent: #FFFFFF; --gone: #C8364A; --alive: hsl(152 55% 36%); --unsure: #8A6D1F;
+  --shadow: 0 1px 2px rgba(10,14,20,.08), 0 12px 28px -18px rgba(10,14,20,.35);
+  --f-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #15191E; --panel: #1C2128; --card: #22282F; --hover: #2C333C; --ink: #E6E9EE; --muted: #8F99A8; --line: #36404B;
+    --accent: #86A2FF; --on-accent: #0B1020; --gone: #FF7A8A; --alive: hsl(152 45% 58%); --unsure: #D9B85C;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 28px -18px rgba(0,0,0,.8);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #15191E; --panel: #1C2128; --card: #22282F; --hover: #2C333C; --ink: #E6E9EE; --muted: #8F99A8; --line: #36404B;
+  --accent: #86A2FF; --on-accent: #0B1020; --gone: #FF7A8A; --alive: hsl(152 45% 58%); --unsure: #D9B85C;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 28px -18px rgba(0,0,0,.8);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font: 16px/1.55 var(--f-ui); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 max(20px, env(safe-area-inset-left, 0px)) 80px max(20px, env(safe-area-inset-right, 0px)); }
+
+/* hero */
+.hero { padding: 72px 0 28px; }
+.eyebrow { font: 500 12px var(--f-mono); color: var(--muted); letter-spacing: .02em; }
+.eyebrow b { color: var(--accent); font-weight: 500; }
+h1 { margin: 14px 0 0; font-size: clamp(40px, 8vw, 68px); line-height: .98; letter-spacing: -.035em; font-weight: 750; text-wrap: balance; }
+h1 .knot { display: inline-block; width: .16em; height: .16em; margin: 0 .05em .12em; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.lede { margin: 20px 0 0; font-size: 20px; line-height: 1.45; max-width: 40ch; text-wrap: pretty; }
+.lede em { font-style: normal; color: var(--gone); }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 26px; font-variant-numeric: tabular-nums; }
+.stats div { display: flex; align-items: baseline; gap: 7px; }
+.stats b { font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+.stats span { color: var(--muted); font-size: 14px; }
+.stats .gone b { color: var(--gone); }
+
+/* filters */
+.bar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 28px 0 10px; padding: 12px 0; background: var(--page); border-bottom: 1px solid var(--line); }
+.bar button { all: unset; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 16px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.bar button i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--muted)); }
+.bar button:hover { background: var(--hover); }
+.bar button[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bar input { flex: 1; min-width: 160px; height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.bar input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+/* the list: every copy hangs from one thread, like the about page */
+.list { position: relative; margin: 26px 0 0; padding: 0 0 0 30px; list-style: none; }
+.list::before { content: ""; position: absolute; left: 6px; top: -26px; bottom: 0; border-left: 1.5px solid var(--line); }
+.item { position: relative; padding: 0 0 26px; --c: var(--muted); }
+.item.alive { --c: var(--alive); }
+.item.dead { --c: var(--gone); }
+.item::before { content: ""; position: absolute; left: -24px; top: 26px; width: 22px; border-top: 1.5px solid var(--line); }
+.item::after { content: ""; position: absolute; left: -28.5px; top: 21.5px; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.item.dead::after { background: var(--page); border: 1.5px dashed var(--gone); box-sizing: border-box; }
+.card { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; width: 100%; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; transition: border-color .15s, transform .15s; }
+.card:hover { border-color: var(--c); transform: translateY(-1px); }
+.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.item.dead .card { border-style: dashed; }
+.shot { position: relative; aspect-ratio: 1280 / 840; overflow: hidden; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
+.shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.item.dead .shot img { filter: grayscale(.4); }
+.info { min-width: 0; }
+.st { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 650; color: var(--c); }
+.st i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.item.dead .st i { background: none; border: 1.5px dashed var(--gone); }
+.st small { font-weight: 500; color: var(--muted); }
+.t { margin: 4px 0 0; font-size: 19px; line-height: 1.3; font-weight: 680; letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: balance; }
+.u { margin-top: 2px; font: 12.5px var(--f-mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+.ctx b { color: var(--ink); font-weight: 550; }
+.note { margin: 10px 0 0; padding: 8px 12px; border-left: 2.5px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; }
+.empty { margin: 60px 0; color: var(--muted); text-align: center; }
+
+/* the viewer: the whole kept page */
+dialog { width: min(1120px, calc(100vw - 24px)); height: calc(100dvh - 24px); max-height: none; max-width: none; margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: 0 30px 80px -20px rgba(0,0,0,.5); }
+dialog::backdrop { background: rgba(10,14,20,.55); }
+dialog[open] { display: grid; grid-template-rows: auto 1fr; }
+.vh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px 12px 18px; border-bottom: 1px solid var(--line); }
+.vh .vt { flex: 1; min-width: 200px; }
+.vh .vt b { display: block; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.vh .vt span { font-size: 12.5px; color: var(--muted); }
+.btn { all: unset; display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px; font-size: 13.5px; font-weight: 550; cursor: pointer; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.btn:hover { background: var(--hover); }
+.btn.go { color: var(--accent); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vbody { overflow: auto; background: var(--panel); overscroll-behavior: contain; }
+.vbody img { display: block; width: 100%; max-width: 1280px; margin: 0 auto; background: #fff; }
+.vcap { max-width: 1280px; margin: 0 auto; padding: 10px 14px 18px; font-size: 12.5px; color: var(--muted); }
+
+footer { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+
+@media (max-width: 640px) {
+  .hero { padding-top: 44px; }
+  .lede { font-size: 18px; }
+  .card { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .list { padding-left: 22px; }
+  .list::before { left: 4px; }
+  .item::before { left: -18px; width: 16px; }
+  .item::after { left: -22.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">research archive · kept with <b>Dangle·Point</b></div>
+    <h1>What I kept<span class="knot" aria-hidden="true"></span></h1>
+    <p class="lede">Pages I kept while following links. Every link is a pointer: some still point to the page I read, some now point at nothing. <em>For those, the copy here is what's left.</em></p>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="bar" role="toolbar" aria-label="Show">
+    <button type="button" data-f="all" aria-pressed="true">All</button>
+    <button type="button" data-f="alive" aria-pressed="false" style="--c: var(--alive)"><i></i>Still there</button>
+    <button type="button" data-f="dead" aria-pressed="false" style="--c: var(--gone)"><i></i>Dangling</button>
+    <input id="q" type="search" placeholder="Search titles, links, notes" aria-label="Search">
+  </div>
+
+  <ul class="list" id="list"></ul>
+
+  <footer id="foot"></footer>
+</div>
+
+<dialog id="view" aria-labelledby="vt">
+  <div class="vh">
+    <div class="vt"><b id="vt"></b><span id="vs"></span></div>
+    <a class="btn go" id="vo" target="_blank" rel="noreferrer">Open the original ↗</a>
+    <a class="btn" id="vw" target="_blank" rel="noreferrer">Wayback ↗</a>
+    <button class="btn" id="vx" type="button">Close</button>
+  </div>
+  <div class="vbody" id="vb"></div>
+</dialog>
+
+<script>
+const DATA = /*DATA*/null;
+(() => {
+  const items = (DATA && DATA.items) || [];
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const date = (ms) => new Date(ms).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
+  const host = (u) => { try { const x = new URL(u); return x.host.replace(/^www\./, '') + (x.pathname === '/' ? '' : decodeURIComponent(x.pathname)); } catch (e) { return u; } };
+  const kind = (it) => it.now.state === 'alive' || it.now.state === 'moved' || it.now.state === 'locked' ? 'alive' : it.now.state === 'dead' ? 'dead' : 'unsure';
+  const WORD = { alive: 'Still there', moved: 'Moved', locked: 'Still there, behind a login', dead: 'Dangling', unsure: 'Not sure' };
+
+  const alive = items.filter(i => kind(i) === 'alive').length, dead = items.filter(i => kind(i) === 'dead').length;
+  const stat = (n, label, cls) => { const d = el('div', cls || ''); d.append(el('b', '', n), el('span', '', label)); $('stats').append(d); };
+  stat(items.length, items.length === 1 ? 'page kept' : 'pages kept');
+  stat(alive, 'still there');
+  stat(dead, 'dangling', 'gone');
+
+  let filter = 'all';
+  function render() {
+    const words = $('q').value.trim().toLowerCase();
+    const shown = items.filter(i => (filter === 'all' || kind(i) === filter) &&
+      (!words || [i.title, i.url, i.note, i.from, i.via].join(' ').toLowerCase().includes(words)));
+    const L = $('list'); L.textContent = '';
+    if (!shown.length) { L.append(el('li', 'empty', items.length ? 'Nothing here.' : 'Nothing published yet.')); return; }
+    for (const it of shown) {
+      const k = kind(it);
+      const li = el('li', 'item ' + k);
+      const card = el('button', 'card'); card.type = 'button';
+      card.setAttribute('aria-label', 'Open the kept copy of ' + (it.title || it.url));
+      const shot = el('div', 'shot'); const img = el('img'); img.src = 'shots/' + it.id + '-t.jpg'; img.alt = ''; img.loading = 'lazy'; shot.append(img);
+      const info = el('div', 'info');
+      const st = el('div', 'st'); st.append(el('i'), WORD[it.now.state] || WORD[k]);
+      if (k === 'dead') st.append(el('small', '', '· only this copy remains'));
+      else if (it.now.state === 'moved' && it.now.reason) st.append(el('small', '', '· ' + it.now.reason));
+      info.append(st, el('h2', 't', it.title || host(it.url)), el('div', 'u', host(it.url)));
+      const ctx = el('div', 'ctx');
+      ctx.append('Kept ' + date(it.at));
+      if (it.from) { ctx.append(' · from ', el('b', '', it.from)); if (it.via) ctx.append(' via “', el('b', '', it.via), '”'); }
+      info.append(ctx);
+      if (it.note) info.append(el('p', 'note', it.note));
+      card.append(shot, info);
+      card.addEventListener('click', () => openView(it));
+      li.append(card); L.append(li);
+    }
+  }
+  document.querySelectorAll('.bar button').forEach(b => b.addEventListener('click', () => {
+    filter = b.dataset.f;
+    document.querySelectorAll('.bar button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
+  $('q').addEventListener('input', render);
+
+  const V = $('view');
+  function openView(it) {
+    const k = kind(it);
+    $('vt').textContent = it.title || host(it.url);
+    $('vs').textContent = (WORD[it.now.state] || WORD[k]) + ' · kept ' + date(it.at) + (it.from ? ' · from ' + it.from + (it.via ? ' via “' + it.via + '”' : '') : '');
+    $('vo').href = it.url; $('vo').textContent = k === 'dead' ? 'Try the original ↗' : 'Open the original ↗';
+    $('vw').href = 'https://web.archive.org/web/*/' + it.url;
+    const b = $('vb'); b.textContent = '';
+    const img = el('img'); img.src = 'shots/' + it.id + '.jpg'; img.alt = 'The page as it was kept on ' + date(it.at);
+    b.append(img, el('p', 'vcap', 'This is a picture of the page as it was on ' + date(it.at) + ', taken from a copy kept on my own computer.'));
+    b.scrollTop = 0;
+    V.showModal();
+  }
+  $('vx').addEventListener('click', () => V.close());
+  V.addEventListener('click', (e) => { if (e.target === V) V.close(); });
+
+  $('foot').textContent = 'Made with Dangle Point, a browser extension that traces pointers between pages. ' +
+    'Whether each original is still there was last checked ' + (DATA ? date(DATA.built) : '') + '.';
+  render();
+})();
+</script>
+</body>
+</html>
