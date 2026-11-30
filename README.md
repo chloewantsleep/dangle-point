@@ -109,6 +109,8 @@ npm start
 
 Or double-click **`Dangle Browser.command`** in the Finder.
 
+The browser opens on two tabs: the home page in front, and this repository behind it (that tab never fades away, and isn't counted as part of the visitor's history).
+
 | Option | What it does |
 |---|---|
 | `npm start -- --fade=2` | Tabs you don't look at fade out and close themselves after 2 minutes (default 10). |

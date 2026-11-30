@@ -146,6 +146,7 @@ function newPage(t, url, how, from, via, status) {
   const p = {
     id: nextPage++, tab: t.id, url, title: isStart(url) ? 'New Tab' : hostPath(url), born: Date.now(),
     how, from: from || null, via: via || '', status: status || 'open', chip: null,
+    preset: !!(t.preset && !t.page),   // the page a default tab opens on: the browser's doing, not the visitor's
     prev: t.page || null   // the page this tab showed before, for navigations the page made on its own
   };
   pages.push(p);
@@ -1874,7 +1875,7 @@ function sheet(title, onClose) {
 function openKeptWin() { openGenerated(host.keptPage(), 'opened my Wayback Machine'); }
 // today's pages go along with the years before (ids moved out of the profile's way)
 function browsingNow() {
-  return pages.filter(p => !isStart(p.url) && !/^file:/.test(p.url)).map(p => ({ id: 1e6 + p.id, url: p.url, title: p.title, born: p.born, how: p.how,
+  return pages.filter(p => !isStart(p.url) && !/^file:/.test(p.url) && !p.preset).map(p => ({ id: 1e6 + p.id, url: p.url, title: p.title, born: p.born, how: p.how,
     from: p.from && !isStart(p.from.url) ? 1e6 + p.from.id : null, via: p.via, status: p.status === 'gone' ? 'gone' : 'closed', code: p.code || '' }));
 }
 function openBrowsing(hash) {
@@ -2012,7 +2013,7 @@ function wallVisits() {
     evs: (profEvents.get(p.id) || []).filter(keep).map(e => ({ born: e.born, label: e.label })) })) : [];
   const evNow = new Map();
   history.forEach(h => { if (h.page && h.label && keep(h)) { const a = evNow.get(h.page.id) || []; a.push({ born: h.born, label: h.label }); evNow.set(h.page.id, a); } });
-  const now = pages.filter(p => !isStart(p.url)).map(p => ({ id: 's' + p.id, tab: 's' + p.tab, url: p.url, title: p.title, born: p.born, how: p.how, from: p.from ? 's' + p.from.id : null, via: p.via || '', status: p.status, code: p.code || '', evs: evNow.get(p.id) || [] }));
+  const now = pages.filter(p => !isStart(p.url) && !p.preset).map(p => ({ id: 's' + p.id, tab: 's' + p.tab, url: p.url, title: p.title, born: p.born, how: p.how, from: p.from ? 's' + p.from.id : null, via: p.via || '', status: p.status, code: p.code || '', evs: evNow.get(p.id) || [] }));
   return past.concat(now);
 }
 addEventListener('message', (e) => {
@@ -2246,7 +2247,7 @@ function fadeTick() {
   const now = Date.now(), start = host.fadeMs * .1;
   const forget = [];
   for (const t of tabs) {
-    if (t.id === activeId) { t.seen = now; t.fade = 0; }
+    if (t.id === activeId || t.keep) { t.seen = now; t.fade = 0; }
     else t.fade = Math.max(0, Math.min(1, (now - t.seen - start) / (host.fadeMs - start)));
     document.querySelectorAll('[data-tab="' + t.id + '"]').forEach(n => n.style.setProperty('--fade', t.fade.toFixed(3)));
     if (t.fade >= 1) forget.push(t.id);
@@ -2256,6 +2257,14 @@ function fadeTick() {
 setInterval(fadeTick, 1000);
 
 // ---------- exhibition reset ----------
+// the browser opens on two tabs: the home page in front, and this project's code (GitHub) behind it. The second one
+// never fades away, and its first page is not counted as something the visitor did.
+const REPO = 'https://github.com/chloewantsleep/dangle-point';
+function openDefaultTabs() {
+  openTab(START, { silent: true });
+  const g = openTab(REPO, { silent: true, background: true });
+  g.keep = true; g.preset = true;
+}
 function resetAll() {
   hideMenu();
   list = null;
@@ -2263,19 +2272,19 @@ function resetAll() {
   items.length = 0; history = []; pages = []; flights.length = 0;
   tabs.forEach(t => { if (t.wv.parentNode) t.wv.parentNode.removeChild(t.wv); });
   tabs = []; activeId = null;
-  openTab(START, { silent: true });
+  openDefaultTabs();
   stick('opened the browser', 'open', 1);
   lastActive = performance.now();
 }
 function idleCheck() {
   if (!host.idleMs || performance.now() - lastActive < host.idleMs) return;
   const t = activeTab();
-  const used = history.length > 1 || tabs.length > 1 || (t && !isStart(t.url));
+  const used = history.length > 1 || tabs.filter(x => !x.preset).length > 1 || (t && !isStart(t.url));
   if (used) resetAll(); else lastActive = performance.now();
 }
 
 // ---------- start ----------
-openTab(START, { silent: true });
+openDefaultTabs();
 stick('opened the browser', 'open', 1);
 requestAnimationFrame(step);
 })();
