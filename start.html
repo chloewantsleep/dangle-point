@@ -153,7 +153,6 @@ const LINKS = [
   ['George Berkeley', 'https://en.wikipedia.org/wiki/George_Berkeley'],
   ['Link rot', 'https://en.wikipedia.org/wiki/Link_rot'],
   ['Dangling pointer', 'https://en.wikipedia.org/wiki/Dangling_pointer'],
-  ['The Origin of the Work of Art', 'https://en.wikipedia.org/wiki/The_Origin_of_the_Work_of_Art'],
   ['Slow Interfaces Lab', 'https://en.wikipedia.org/wiki/Slow_Interfaces_Lab']   // made up: there is no such page (404), for the demo: it dangles
 ];
 // covers chosen by hand, in place of the picture the page itself offers
@@ -163,10 +162,10 @@ const COVERS = {
 };
 // where each print hangs: which length of yarn, which side of it, how far down the wall
 const SLOTS = [
-  { line: 0, side: 1, y: .10 }, { line: 1, side: -1, y: .17 }, { line: 2, side: 1, y: .08 },
-  { line: 0, side: -1, y: .50 }, { line: 1, side: 1, y: .53 }, { line: 2, side: -1, y: .46 }
+  { line: 0, side: 1, y: .10 }, { line: 3, side: 1, y: .15 }, { line: 2, side: 1, y: .08 },
+  { line: 0, side: -1, y: .50 }, { line: 2, side: -1, y: .46 }   // the middle yarn holds only the logo
 ];
-const LINES = [.22, .5, .78];
+const LINES = [.22, .5, .78, .065];   // the fourth, out at the left edge, holds George Berkeley on its own
 const wall = document.getElementById('wall'), svg = document.getElementById('yarn');
 const NS = 'http://www.w3.org/2000/svg';
 const prints = LINKS.map(([name, href], i) => {
@@ -188,7 +187,7 @@ function layout() {
   // each a little staggered, sized to fit the room they have, and kept clear of both
   const mid = document.getElementById('find').getBoundingClientRect(), CLEAR = 30;
   const above = mid.top - CLEAR - 16, below = H - 16 - (mid.bottom + CLEAR);
-  const band = Math.max(120, Math.min(above, below)), w = Math.max(84, Math.min(190, W * .135, (band - 26 - 52) / .72, (W * .28 - 60) / 2));   // two prints facing across a gap keep 50px apart
+  const band = Math.max(120, Math.min(above, below)), w = Math.max(84, Math.min(190, W * .135, (band - 26 - 52) / .72, (W * .28 - 60) / 2, W * .155 - 40));   // two prints facing across a gap keep 50px apart
   const rowTop = (y) => y < .3 ? Math.max(16, mid.top - CLEAR - (w * .72 + 52) - 26) + (y - .08) / .09 * 26 : mid.bottom + CLEAR + (y - .46) / .07 * 22;
   const pins = LINES.map(() => []);
   prints.forEach((p) => {
