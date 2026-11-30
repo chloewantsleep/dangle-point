@@ -150,7 +150,6 @@ a.print .img.none { filter: none !important; }
 <script>
 const LINKS = [
   ['Tlön, Uqbar, Orbis Tertius', 'https://en.wikipedia.org/wiki/Tl%C3%B6n,_Uqbar,_Orbis_Tertius'],
-  ['George Berkeley', 'https://en.wikipedia.org/wiki/George_Berkeley'],
   ['Link rot', 'https://en.wikipedia.org/wiki/Link_rot'],
   ['Dangling pointer', 'https://en.wikipedia.org/wiki/Dangling_pointer'],
   ['Slow Interfaces Lab', 'https://en.wikipedia.org/wiki/Slow_Interfaces_Lab']   // made up: there is no such page (404), for the demo: it dangles
@@ -162,10 +161,10 @@ const COVERS = {
 };
 // where each print hangs: which length of yarn, which side of it, how far down the wall
 const SLOTS = [
-  { line: 0, side: 1, y: .10 }, { line: 3, side: 1, y: .15 }, { line: 2, side: 1, y: .08 },
+  { line: 0, side: 1, y: .10 }, { line: 2, side: 1, y: .08 },
   { line: 0, side: -1, y: .50 }, { line: 2, side: -1, y: .46 }   // the middle yarn holds only the logo
 ];
-const LINES = [.22, .5, .78, .065];   // the fourth, out at the left edge, holds George Berkeley on its own
+const LINES = [.22, .5, .78];
 const wall = document.getElementById('wall'), svg = document.getElementById('yarn');
 const NS = 'http://www.w3.org/2000/svg';
 const prints = LINKS.map(([name, href], i) => {
@@ -187,7 +186,7 @@ function layout() {
   // each a little staggered, sized to fit the room they have, and kept clear of both
   const mid = document.getElementById('find').getBoundingClientRect(), CLEAR = 30;
   const above = mid.top - CLEAR - 16, below = H - 16 - (mid.bottom + CLEAR);
-  const band = Math.max(120, Math.min(above, below)), w = Math.max(84, Math.min(190, W * .135, (band - 26 - 52) / .72, (W * .28 - 60) / 2, W * .155 - 40));   // two prints facing across a gap keep 50px apart
+  const band = Math.max(120, Math.min(above, below)), w = Math.max(84, Math.min(190, W * .135, (band - 26 - 52) / .72, (W * .28 - 60) / 2));   // two prints facing across a gap keep 50px apart
   const rowTop = (y) => y < .3 ? Math.max(16, mid.top - CLEAR - (w * .72 + 52) - 26) + (y - .08) / .09 * 26 : mid.bottom + CLEAR + (y - .46) / .07 * 22;
   const pins = LINES.map(() => []);
   prints.forEach((p) => {
@@ -216,14 +215,12 @@ function layout() {
       d += ` C ${c1x.toFixed(1)} ${(y + (ty - y) * .35).toFixed(1)}, ${c2x.toFixed(1)} ${(y + (ty - y) * .7).toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`;
       x = tx; y = ty;
     };
-    // the middle yarn: the logo hangs from it, and it starts again under the search box (it never crosses either)
+    // the middle yarn: it comes down only as far as the logo, which hangs from it
     const lg = document.getElementById('logo'), hook = li === 1 && lg && lg.dataset.hx ? (() => { const r = lg.getBoundingClientRect(); return { x: r.left + +lg.dataset.hx, y: r.top + +lg.dataset.hy }; })() : null;
     let tied = false;
     for (const p of stops) {
       if (hook && !tied && p.pin.y > hook.y) {
-        to(hook.x, hook.y - 30); to(hook.x, hook.y);
-        const bx = document.querySelector('.box').getBoundingClientRect();
-        x = lx + (rnd(++k) - .5) * 4; y = bx.top + 14; d += ` M ${x.toFixed(1)} ${y.toFixed(1)}`; tied = true;
+        to(hook.x, hook.y - 30); to(hook.x, hook.y); tied = true;
       }
       const { x: px, y: py } = p.pin, s = p.slot.side, r = 7;
       to(lx + (rnd(++k) - .5) * 5, py - 80);
@@ -234,8 +231,8 @@ function layout() {
       x = px - s * r * .9; y = py - 2;
       to(lx + (rnd(++k) - .5) * 5, py + 80);
     }
-    if (hook && !tied) { to(hook.x, hook.y - 30); to(hook.x, hook.y); const bx = document.querySelector('.box').getBoundingClientRect(); x = lx; y = bx.top + 14; d += ` M ${x.toFixed(1)} ${y.toFixed(1)}`; }
-    to(lx + (rnd(++k) - .5) * 8, H + 20);
+    if (hook && !tied) { to(hook.x, hook.y - 30); to(hook.x, hook.y); tied = true; }
+    if (!tied) to(lx + (rnd(++k) - .5) * 8, H + 20);   // (the middle one ends where it holds the logo)
     for (const cls of ['fuzz', 'strand', 'twist']) {
       const e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); e.setAttribute('class', cls); svg.appendChild(e);
     }
