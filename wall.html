@@ -72,6 +72,23 @@ body { transition: opacity .28s; }
 body.leaving { opacity: 0; }
 /* nothing shows until it is drawn where it should be (no glimpse of the default place on the way back) */
 body:not(.ready) { opacity: 0; }
+
+/* ===== retro desktop style (layout unchanged) ===== */
+:root, :root:not([data-theme="light"]) { --wall: #FFFFFF; --page: #FFFFFF; --paper: #FFFFFF; --card: #FFFFFF; --ink: #141414; --muted: #5C5C58; --line: #141414;
+  --grid: #CFCEC7; --mustard: #F4CF47; --hover: #FBEAA0; --accent: #141414; color-scheme: light;
+  --f: Geneva, "Helvetica Neue", Arial, sans-serif; --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; }
+body { font-family: var(--f); }
+.ctl button, .levels, #more, .back { border-radius: 6px !important; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #141414 !important; }
+.ctl button:hover, #more:hover { background: var(--mustard) !important; }
+.ctl button:active { transform: translate(2px, 2px); box-shadow: 0 0 0 1.5px #141414 !important; }
+.levels button { border-radius: 4px !important; font-family: var(--f) !important; }
+.levels button.on, .levels button[aria-pressed="true"] { background: #141414 !important; color: #FFFFFF !important; }
+.levels button:not(.on):hover { background: var(--hover); color: #141414; }
+.tip, .htip { border-radius: 0 !important; box-shadow: 0 0 0 1.5px #141414, 4px 4px 0 #9E9D97 !important; }
+.tip .go { border-radius: 6px; }
+.time { border-top: 1.5px solid #141414 !important; }
+.hud b { font-weight: 700; }
+.hud, .stats { background: transparent !important; }
 </style>
 </head>
 <body>
@@ -99,7 +116,7 @@ const hostOf = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } ca
 const short = (t, n) => (t = String(t || '')).length > n ? t.slice(0, n - 1) + '…' : t;
 const mon = (ms) => new Date(ms).toLocaleDateString([], { month: 'short', year: 'numeric' });
 
-const SH = 30, F_T = '600 13px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif', F_S = '10.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif';
+const SH = 30, F_T = '600 13px Geneva, "Helvetica Neue", Arial, sans-serif', F_S = '10.5px Geneva, "Helvetica Neue", Arial, sans-serif';
 let V = [], N = [], byKey = new Map(), L = [], world = { x0: 0, y0: 0, x1: 1, y1: 1 };
 let range = { from: -Infinity, to: Infinity };
 
@@ -310,11 +327,11 @@ function paint() {
   // the pages
   const strip = (t, w, h, rot, x, y, dashed) => {
     ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(rot); ctx.translate(-w / 2, -h / 2);
-    ctx.beginPath(); ctx.roundRect(0, 0, w, h, Math.min(5, h / 4));   // a card with softened corners
+    ctx.beginPath(); ctx.roundRect(0, 0, w, h, Math.min(2, h / 4));   // a card: a thin black line, a hard grey shadow
     if (!dashed) {
-      ctx.save(); ctx.shadowColor = dk ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.22)'; ctx.shadowBlur = 14 * s * DPR; ctx.shadowOffsetY = 6 * s * DPR; ctx.fillStyle = paperC; ctx.fill(); ctx.restore();
+      ctx.save(); ctx.shadowColor = '#9E9D97'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = Math.max(1.5, 4 * Math.min(1, s)) * DPR; ctx.fillStyle = paperC; ctx.fill(); ctx.restore();
       ctx.fillStyle = paperC; ctx.fill();
-      ctx.strokeStyle = dk ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)'; ctx.lineWidth = .7 / s; ctx.stroke();
+      ctx.strokeStyle = ink; ctx.lineWidth = 1.2 / s; ctx.stroke();
     } else { ctx.fillStyle = wall; ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = yarn; ctx.lineWidth = 1 / s; ctx.stroke(); ctx.setLineDash([]); }
   };
   const fitT = (t, maxW) => { if (ctx.measureText(t).width <= maxW) return t; while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; };
@@ -349,7 +366,7 @@ function paint() {
   }
   if (!read) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif'; ctx.textBaseline = 'bottom';
+    ctx.font = '600 11px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.textBaseline = 'bottom';
     const placed = [];
     for (const n of N.filter(n => n.count).sort((a, b) => b.count - a.count)) {
       const x = (n.x - cam.x) * s + W / 2, y = (n.y - cam.y) * s + H / 2 - 2;

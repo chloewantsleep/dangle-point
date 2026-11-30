@@ -59,6 +59,30 @@ a.print.dead:hover { animation-duration: 1.2s; translate: none; }
 a.print.local .st { color: var(--ink); }
 .empty { padding: 40px 16px; color: var(--muted); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { a.print.dead { animation: none; transform: rotate(var(--a0)); } }
+
+/* ===== retro desktop style (layout unchanged) ===== */
+:root, :root:not([data-theme="light"]) { --wall: #EFEEE8; --page: #EFEEE8; --paper: #FFFFFF; --card: #FFFFFF; --ink: #141414; --muted: #5C5C58; --line: #141414;
+  --grid: #CFCEC7; --mustard: #F4CF47; --hover: #FBEAA0; --accent: #141414; color-scheme: light;
+  --f: Geneva, "Helvetica Neue", Arial, sans-serif; --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; }
+body { font-family: var(--f); }
+body { background-color: var(--wall); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px; background-position: -1px -1px; }
+.ctl button, .levels, #more, .back { border-radius: 6px !important; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #141414 !important; }
+.ctl button:hover, #more:hover { background: var(--mustard) !important; }
+.ctl button:active { transform: translate(2px, 2px); box-shadow: 0 0 0 1.5px #141414 !important; }
+.levels button { border-radius: 4px !important; font-family: var(--f) !important; }
+.levels button.on, .levels button[aria-pressed="true"] { background: #141414 !important; color: #FFFFFF !important; }
+.levels button:not(.on):hover { background: var(--hover); color: #141414; }
+.tip, .htip { border-radius: 0 !important; box-shadow: 0 0 0 1.5px #141414, 4px 4px 0 #9E9D97 !important; }
+.tip .go { border-radius: 6px; }
+.time { border-top: 1.5px solid #141414 !important; }
+.hud b { font-weight: 700; }
+header { background: transparent; }
+a.print { border-radius: 0 !important; box-shadow: 0 0 0 1.5px #141414, 5px 5px 0 #9E9D97 !important; }
+a.print .img { border-radius: 0 !important; box-shadow: 0 0 0 1px #141414; }
+a.print.dead { box-shadow: 0 0 0 1.5px var(--yarn), 5px 5px 0 #9E9D97 !important; }
+.note { border-top: 1px solid #141414 !important; }
+.levels { background: #FFFFFF; }
 </style>
 </head>
 <body>

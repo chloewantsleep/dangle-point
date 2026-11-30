@@ -88,6 +88,15 @@ html.pop .col h2 { width: var(--cw); }
 html.pop .col h2 small { display: none; }
 .fallen.on-floor { pointer-events: auto; cursor: pointer; }
 @media (max-width: 600px) { main { padding: 28px 16px 80px; } h1 { font-size: 28px; } .col { width: 100%; } }
+
+/* ===== retro desktop style (layout unchanged) ===== */
+:root, :root:not([data-theme="light"]) { --wall: #EFEEE8; --page: #EFEEE8; --paper: #FFFFFF; --card: #FFFFFF; --ink: #141414; --muted: #5C5C58; --line: #141414;
+  --grid: #CFCEC7; --mustard: #F4CF47; --hover: #FBEAA0; --accent: #141414; color-scheme: light;
+  --f: Geneva, "Helvetica Neue", Arial, sans-serif; --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; }
+body { font-family: var(--f); }
+.body { border-radius: 3px !important; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #9E9D97 !important; }
+.dead .body { box-shadow: 0 0 0 1.5px var(--gone), 3px 3px 0 #9E9D97 !important; }
+.card:hover .body, .card:focus-visible .body { background: var(--hover) !important; }
 </style>
 </head>
 <body>

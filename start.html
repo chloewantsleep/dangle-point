@@ -70,6 +70,42 @@ a.print.falling { animation: fall 1.6s cubic-bezier(.45,0,.55,1) forwards; }
 .find button { height: 34px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--paper); color: var(--ink); font: 500 13px var(--f-ui); cursor: pointer;
   box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 8px 16px -10px rgba(0,0,0,.4); }
 .find button:hover { background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
+
+/* ===== retro desktop style (layout unchanged) ===== */
+:root { --wall: #EFEEE8; --paper: #FFFFFF; --ink: #141414; --muted: #5C5C58; --grid: #CFCEC7; --mustard: #F4CF47;
+  --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; color-scheme: light; }
+body { background-color: var(--wall); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px; background-position: -1px -1px; font-family: var(--f-ui); }
+a.print { border-radius: 0; box-shadow: 0 0 0 1.5px var(--ink), 5px 5px 0 #9E9D97; }
+a.print:hover { box-shadow: 0 0 0 1.5px var(--ink), 7px 7px 0 #9E9D97; }
+a.print .img { border-radius: 0; box-shadow: 0 0 0 1px var(--ink); }
+a.print .cap { font-family: var(--f-ui); font-weight: 400; font-size: 12px; }
+a.print.dead { box-shadow: 0 0 0 1.5px var(--gone), 5px 5px 0 #9E9D97; }
+a.print.dead .img { box-shadow: none; }
+#q { border-radius: 0; height: 44px; box-shadow: 0 0 0 1.5px var(--ink), 5px 5px 0 #9E9D97, inset 2px 2px 0 rgba(0,0,0,.07); font-family: var(--f-ui); }
+#q:focus { box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 5px var(--mustard), 5px 5px 0 #9E9D97, inset 2px 2px 0 rgba(0,0,0,.07); }
+.box svg { color: var(--ink); }
+.ask span { font-family: var(--f-ui); line-height: 44px; height: 44px; }
+.ask { height: 44px; }
+.box .in { top: 6px; right: 8px; gap: 8px; }
+.box .in button { height: 30px; border-radius: 6px; font-family: var(--f-ui); font-weight: 400; box-shadow: 0 0 0 1.5px var(--ink), 2px 2px 1.5px var(--ink); }
+.box .in button:active { transform: translate(2px, 2px); box-shadow: 0 0 0 1.5px var(--ink); }
+.box .hist { background: #FFFFFF; color: var(--ink); }
+.box .hist:hover { background: var(--mustard); color: var(--ink); }
+.box .go { background: var(--ink); color: #FFFFFF; }
+.box .go:hover { background: var(--yarn); }
+
+/* the pictures, printed cheaply: high-contrast black and white, one flat ink over it, and a halftone screen.
+   Looked at, they come back in their own colours. */
+a.print:nth-of-type(4n+1) { --tint: #F4CF47; } a.print:nth-of-type(4n+2) { --tint: #E8735A; }
+a.print:nth-of-type(4n+3) { --tint: #5FB3A9; } a.print:nth-of-type(4n+4) { --tint: #F2B880; }
+a.print:not(.dead) .img { position: relative; filter: contrast(1.2) brightness(1.04);
+  background-color: var(--tint) !important; background-blend-mode: luminosity; }   /* the picture's light and dark, in one ink */
+a.print:not(.dead) .img::after { content: ''; position: absolute; inset: 0; pointer-events: none; transition: opacity .35s;
+  background: radial-gradient(circle, rgba(20,20,20,.6) .9px, transparent 1.3px) 0 0 / 4px 4px; mix-blend-mode: multiply; opacity: .5; }
+a.print:not(.dead):hover .img { filter: none; background-blend-mode: normal; }
+a.print:not(.dead):hover .img::after { opacity: 0; }
+a.print .img.none { filter: none !important; }
 </style>
 </head>
 <body>

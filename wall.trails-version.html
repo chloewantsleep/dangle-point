@@ -78,6 +78,23 @@ body.leaving { opacity: 0; }
 /* nothing shows until it is drawn where it should be (no glimpse of the default place on the way back) */
 body:not(.ready) { opacity: 0; }
 /* you: this visit's own pages, on the wall with the years before */
+
+/* ===== retro desktop style (layout unchanged) ===== */
+:root, :root:not([data-theme="light"]) { --wall: #FFFFFF; --page: #FFFFFF; --paper: #FFFFFF; --card: #FFFFFF; --ink: #141414; --muted: #5C5C58; --line: #141414;
+  --grid: #CFCEC7; --mustard: #F4CF47; --hover: #FBEAA0; --accent: #141414; color-scheme: light;
+  --f: Geneva, "Helvetica Neue", Arial, sans-serif; --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; }
+body { font-family: var(--f); }
+.ctl button, .levels, #more, .back { border-radius: 6px !important; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #141414 !important; }
+.ctl button:hover, #more:hover { background: var(--mustard) !important; }
+.ctl button:active { transform: translate(2px, 2px); box-shadow: 0 0 0 1.5px #141414 !important; }
+.levels button { border-radius: 4px !important; font-family: var(--f) !important; }
+.levels button.on, .levels button[aria-pressed="true"] { background: #141414 !important; color: #FFFFFF !important; }
+.levels button:not(.on):hover { background: var(--hover); color: #141414; }
+.tip, .htip { border-radius: 0 !important; box-shadow: 0 0 0 1.5px #141414, 4px 4px 0 #9E9D97 !important; }
+.tip .go { border-radius: 6px; }
+.time { border-top: 1.5px solid #141414 !important; }
+.hud b { font-weight: 700; }
+.hud, .stats { background: transparent !important; }
 </style>
 </head>
 <body>
@@ -106,8 +123,8 @@ const short = (t, n) => (t = String(t || '')).length > n ? t.slice(0, n - 1) + '
 const keyOf = (u) => String(u).split('#')[0].replace(/\/$/, '');
 
 const NW = 172, NH = 40, GX = 54, GY = 18, ROWH = 16, SHOWN = 2, TRAIL_GAP = 34, YEAR_GAP = 260, YEAR_HEAD = 110;
-const F_T = '600 12.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif', F_S = '10.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif';
-const F_L = '600 9.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif';
+const F_T = '600 12.5px Geneva, "Helvetica Neue", Arial, sans-serif', F_S = '10.5px Geneva, "Helvetica Neue", Arial, sans-serif';
+const F_L = '600 9.5px Geneva, "Helvetica Neue", Arial, sans-serif';
 
 let P = [], byId = new Map(), E = [], X = [], Y = [], same = new Map(), world = { x0: 0, y0: 0, x1: 1, y1: 1 };
 let showX = true;
@@ -258,9 +275,9 @@ function paint() {
   for (const c of Y) {
     if (!inView(c.x, -400 / s, c.w, c.h)) continue;
     const big = Math.min(Math.max(60, 24 / s), 520);
-    ctx.textBaseline = 'alphabetic'; ctx.fillStyle = ink; ctx.font = '600 ' + big + 'px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif';
+    ctx.textBaseline = 'alphabetic'; ctx.fillStyle = ink; ctx.font = '600 ' + big + 'px Geneva, "Helvetica Neue", Arial, sans-serif';
     ctx.fillText(String(c.year), c.x, 66);
-    if (s > .2) { ctx.fillStyle = muted; ctx.font = '13px -apple-system, system-ui, sans-serif'; ctx.fillText(c.trails.length + ' trails · ' + c.n + ' pages', c.x, 90); }
+    if (s > .2) { ctx.fillStyle = muted; ctx.font = '13px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.fillText(c.trails.length + ' trails · ' + c.n + ' pages', c.x, 90); }
   }
 
   // cross-references: fine dark thread from each place a page turns up to the next; the hovered page's all bold
@@ -309,11 +326,11 @@ function paint() {
   // the pages
   const strip = (t, w, h, rot, x, y, dashed) => {
     ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(rot); ctx.translate(-w / 2, -h / 2);
-    ctx.beginPath(); ctx.roundRect(0, 0, w, h, Math.min(5, h / 4));   // a card with softened corners
+    ctx.beginPath(); ctx.roundRect(0, 0, w, h, Math.min(2, h / 4));   // a card: a thin black line, a hard grey shadow
     if (!dashed) {
-      if (s > .15) { ctx.save(); ctx.shadowColor = dk ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.22)'; ctx.shadowBlur = 14 * s * DPR; ctx.shadowOffsetY = 6 * s * DPR; ctx.fillStyle = paperC; ctx.fill(); ctx.restore(); }
+      if (s > .15) { ctx.save(); ctx.shadowColor = '#9E9D97'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = Math.max(1.5, 4 * Math.min(1, s)) * DPR; ctx.fillStyle = paperC; ctx.fill(); ctx.restore(); }
       ctx.fillStyle = s < .3 ? (dk ? '#3A3B40' : '#DCDCE0') : paperC; ctx.fill();
-      if (s > .3) { ctx.strokeStyle = dk ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)'; ctx.lineWidth = .7 / s; ctx.stroke(); }
+      if (s > .3) { ctx.strokeStyle = ink; ctx.lineWidth = 1.2 / s; ctx.stroke(); }
     } else { ctx.fillStyle = wall; ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = yarn; ctx.lineWidth = 1 / s; ctx.stroke(); ctx.setLineDash([]); }
   };
   const fit = (t, maxW) => { if (ctx.measureText(t).width <= maxW) return t; while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; };
@@ -326,7 +343,7 @@ function paint() {
     ctx.globalAlpha = (focus && !mine && !near ? (called.length ? .17 : .4) : 1) * outT;
     const gone = p.status === 'gone';
     // where a trail starts: its date, small
-    if (p.you && read) { ctx.textBaseline = 'alphabetic'; ctx.fillStyle = ink; ctx.font = '700 9.5px -apple-system, system-ui, sans-serif'; ctx.fillText('YOU · TODAY', p.x, p.y - 6); }
+    if (p.you && read) { ctx.textBaseline = 'alphabetic'; ctx.fillStyle = ink; ctx.font = '700 9.5px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.fillText('YOU · TODAY', p.x, p.y - 6); }
     else if (!p.parent && read) { ctx.textBaseline = 'alphabetic'; ctx.fillStyle = p.called ? ink : muted; ctx.font = F_L; ctx.fillText(day(p.born) + (p.how === 'typed' ? ' · TYPED' : ''), p.x, p.y - 6); }
     if (p.called && mine && read && p.parent && !p.you) {   // (a trail's first page already carries its date)
       ctx.save(); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.font = F_L; ctx.fillStyle = ink;
@@ -469,16 +486,16 @@ function paintGather() {
     if (k > .6) {
       const fitT = (t, mw) => { if (ctx.measureText(t).width <= mw) return t; while (t.length > 1 && ctx.measureText(t + '…').width > mw) t = t.slice(0, -1); return t + '…'; };
       ctx.textBaseline = 'middle';
-      ctx.font = '600 10px -apple-system, system-ui, sans-serif'; ctx.fillStyle = muted;
+      ctx.font = '600 10px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = muted;
       ctx.fillText(new Date(p.born).getFullYear() + (gone ? ' · nothing there' : ''), x + 10, y + 13);
-      ctx.font = '500 12px -apple-system, system-ui, sans-serif'; ctx.fillStyle = gone ? yarn : ink;
+      ctx.font = '500 12px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = gone ? yarn : ink;
       const from = p.parent ? '← ' + p.parent.title : p.how === 'typed' ? 'typed in' : 'opened';
       ctx.fillText(fitT(from, w - 20), x + 10, y + 31);
     }
     ctx.globalAlpha = 1;
     if (k > .95) gRects.push({ x, y, w, h, p });
   });
-  if (more && gk > .9) { ctx.fillStyle = muted; ctx.font = '12px -apple-system, system-ui, sans-serif'; ctx.textBaseline = 'middle';
+  if (more && gk > .9) { ctx.fillStyle = muted; ctx.font = '12px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.textBaseline = 'middle';
     const i = list.length; ctx.fillText('+' + more + ' more', gx0 + (i % usedCols) * (CW + G) + 10, gy0 + Math.floor(i / usedCols) * (CH + G) + CH / 2); }
   if (!pinned && gk < .01) gList = null;
 }

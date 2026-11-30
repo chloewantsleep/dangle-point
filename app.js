@@ -1805,6 +1805,7 @@ function renderMe() {
     const kept = row((prof.kept || []).length || '—', 'kept copies', 'Wayback Machine', openKeptWin);
     host.keptList().then(k => { kept.querySelector('b').textContent = k.length; });
     c.append(rows);
+    titlebar(c, P.name, closePop);
     openPop(meBtn, c, true);
     if (veil) { veil.classList.add('blur'); veil.style.setProperty('--veil-top', bmbar.getBoundingClientRect().bottom + 'px'); }
     const r = meBtn.getBoundingClientRect(), x = r.left + r.width / 2, PIN = 16;
@@ -1922,6 +1923,7 @@ function showNudge(dangled) {
       el('p', '', g ? g + ' of them already point' + (g === 1 ? 's' : '') + ' at nothing.' : 'Each one is a pointer. Some of them will dangle.'));
   }
   c.append(el('span', 'nudge-go', 'See where they went →'), x);
+  titlebar(c, 'Dangle Point', () => closeNudge());
   document.body.append(c);
   const r = dpBtn.getBoundingClientRect(), bx = r.left + r.width / 2, PIN = 64;   // pinned clear of its ×
   const y = bmbar.getBoundingClientRect().bottom + 18;
@@ -2281,6 +2283,13 @@ function idleCheck() {
   const t = activeTab();
   const used = history.length > 1 || tabs.filter(x => !x.preset).length > 1 || (t && !isStart(t.url));
   if (used) resetAll(); else lastActive = performance.now();
+}
+
+// windows get a pinstriped title bar with a close box
+function titlebar(win, title, onClose) {
+  const tb = el('div', 'titlebar'); const x = el('i'); x.title = 'Close'; tb.append(x, el('span', '', title));
+  x.addEventListener('click', (e) => { e.stopPropagation(); onClose(); });
+  win.prepend(tb); return tb;
 }
 
 // ---------- start ----------
