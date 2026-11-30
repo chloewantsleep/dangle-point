@@ -1,28 +1,170 @@
 # Dangle Point
 
-Every link is a pointer. Dangle Point shows which ones still point at something, and what you left hanging.
-Two halves of one project:
+**Every link is a pointer. Some of them still point at something. Some of them dangle.**
 
-## extension/ — the tool (Chrome)
-- **Hover a link** and a chip drops from it: still there, moved, dangling or locked, without opening it.
-  Dangling links show the Wayback Machine's last saved copy; live ones can be saved to the archive.
-- **Side panel**: every page hangs from the page whose link pointed you there; what you did on each page dangles under it.
-- **Map**: the same trace, one row per tab. Arrows into closed, faded or missing pages turn red: dangling pointers.
-- **Fading**: tabs you don't look at move into a grey "Fading" group; optionally they are let go.
-- **Exhibition mode**: hang what you do from the cursor on every page.
-- `about.html` is the description page (opens on install) and can be published as the website.
+Dangle Point is a web browser that shows you the pointers you make while you browse, and what becomes of them.
+It was made for *Parts of Speech: Reimagining Computing through Verbs* (Harvard GSD, Fall 2026), around the verb **dangle**.
 
-Install: `chrome://extensions` → Developer mode → Load unpacked → pick the `extension` folder.
-Everything is stored in the browser only. See `about.html` § "What it keeps".
+![The home page: links pinned to red yarn, a search box in the middle](docs/screenshots/home.jpg)
 
-## (root) — the speculation (Electron browser)
-A browser with no tab bar where nothing sits side by side. Mode 1 Tabs / Mode 2 Tree, chips hanging from the cursor,
-right-click → Show Dangle-Point Map (what you did no longer hangs on the cursor unless you turn on "Hang Things on the Cursor" in the same menu).
+---
 
-    npm install
-    npm start                 # or: npm start -- --fade=2   (tabs fade out after 2 minutes)
-    npm run kiosk             # fullscreen, resets after 120 s idle
+## The idea: dangle / point
 
-On Node 26 Electron's own unzip can fail silently; if `npm start` says Electron failed to install, unzip the cached
-`~/Library/Caches/electron/*/electron-v33*-darwin-arm64.zip` into `node_modules/electron/dist` and write
-`Electron.app/Contents/MacOS/Electron` into `node_modules/electron/path.txt`.
+In programming, a **dangling pointer** is a pointer whose target has been freed. The memory is gone, but the pointer still holds the address and points at nothing.
+
+The web is full of them. A bookmark, a link in a paper, a tab left open: each one is a pointer to an address. Pages move, services shut down, and the pointer keeps the address anyway. Browsers hide this. History is a flat list, tabs sit side by side, and a dead link only shows itself when you click it.
+
+Dangle Point makes the two verbs visible:
+
+- **point**: every link you follow is drawn as red yarn from the page you were on to the page it led to.
+- **dangle**: when an address leads nowhere, its card loses a pin, hangs crooked, and finally falls to the floor and fades away. The yarn still points to the empty place where it was.
+
+The project has two halves:
+
+| | |
+|---|---|
+| **The browser** (this folder) | An Electron browser: the speculative half, built for the exhibition. |
+| **The extension** ([`extension/`](extension/)) | A Chrome extension: the useful half, to bring the same ideas into everyday browsing. |
+
+---
+
+## A tour of the browser
+
+### Home
+
+Six pages are pinned to three lengths of red yarn. Each card asks the page itself whether it is still there: live pages show their picture; one that is gone (*Slow Interfaces Lab*) is an empty dashed frame hanging from its last pin.
+
+In the middle is a search box. When it is empty, questions roll through it, like *What happened to Google Reader?* or *Where did GeoCities go?*. Click one to ask it. **History** sits inside the box, next to **Search**.
+
+### Bookmarks that decay
+
+![A bookmark folder opened as a yarn; dead bookmarks fall to the floor](docs/screenshots/bookmarks.jpg)
+
+A bookmark folder opens as a length of yarn dropping from the bookmarks bar, with each bookmark threaded on it like a card.
+
+- **Green**: still there.
+- **Orange**: moved; it still points somewhere, just not where it did. These hang on a fork of the yarn, a little crooked.
+- **Grey**: not sure.
+- **Red**: points at nothing. These slip off the yarn, decay by how many years it has been since the Wayback Machine last saw anything there, and fall to the floor.
+
+### History: one card, three views
+
+Press the round **History** button (or **H**) and a big paper card drops from it on a yarn, floating over the window. The same history can be read three ways, switched at the bottom right:
+
+![List: every sitting is a trail; pages hang from the page whose link led to them](docs/screenshots/history-list.jpg)
+
+**List**: every sitting is a trail, read left to right one link at a time. A page opened in a new tab branches downward. Each card says which link led there (`← "related work"`) and how many times that page turns up across the years (`×35`). What was done on a page hangs under it on a grey thread. Trails are grouped by year, and the month bar at the bottom chooses which stretch of time is on the wall.
+
+![Brought closer: every time this page turns up, and where each visit came from](docs/screenshots/history-you.jpg)
+
+**You, today**: when it opens, History goes straight to the visitor's own trail (the black-framed cards, *YOU · TODAY*), finds the last page they reached that someone reached before, and **brings closer** every earlier time that page was opened. Each of those cards now says where that visit came from (*from Etherpad*, *from The Mother of All Demos*) and when. Click any card to bring its own occurrences closer.
+
+![Web: each page once, and the ways between them](docs/screenshots/history-web.jpg)
+
+**Web**: each page appears once, and the yarn between two pages gets thicker the more often that way was followed. Dashed yarn means the way always led nowhere.
+
+![Page: the same history as a page you can read and search](docs/screenshots/history-page.jpg)
+
+**Page**: the same history as a page you can read and search: pages per year (a red dot marks each time a bookmark led nowhere), the most recent trails as strips on yarn, when each bookmark stopped pointing, and every page, newest first.
+
+Each view remembers where you left it while the card is open, so switching back and forth doesn't lose your place.
+
+### What dangles, falls
+
+![Gone pages tip off their pin, fall to the floor and fade; an empty outline stays](docs/screenshots/history-falling.jpg)
+
+In all three views, a page that led nowhere lets go **once it is on screen**: it tips off its pin, falls to the floor of the view, bounces once, lies there for a moment, and fades away over about eighteen seconds. An empty dashed outline stays where it was, and the yarn still points there. Anything off screen waits until you look at it.
+
+Closing a tab works the same way: the tab lets go of the tab bar at one corner, then falls and is gone.
+
+### Asking to be looked at
+
+![After a couple of links, a card drops from History](docs/screenshots/nudge.jpg)
+
+History only matters if people open it, so the button counts the links followed since it was last opened. The red number jumps when one of them led nowhere. After the second link, then every third, a small card drops from the button on its yarn:
+
+> **You just followed 2 links.** Each one is a pointer. Some of them will dangle.
+
+When a link leads nowhere, the card says so right away: *That link points at nothing.* The card goes back up by itself after a few seconds.
+
+### Profile and the Wayback Machine
+
+<img src="docs/screenshots/profile.jpg" alt="The profile card, hung from its corner" width="49%"> <img src="docs/screenshots/wayback.jpg" alt="Kept copies, pinned to yarn" width="49%">
+
+The profile hangs from the avatar by one corner. Each count opens what it counts: **All Bookmarks**, **Browsing History**, and the **Wayback Machine**.
+
+The Wayback Machine page is the visitor's own archive: pages kept while they were still there (**Keep a copy**, saved as MHTML files in `~/Downloads/Dangle Point/`), pinned up like the home page. A page that has since gone still has its copy here, but its print has lost a pin and swings.
+
+---
+
+## Running it
+
+You need [Node.js](https://nodejs.org/) and macOS (it should also run on Windows and Linux, but it is only tested on a Mac).
+
+```sh
+npm install
+npm start
+```
+
+Or double-click **`Dangle Browser.command`** in the Finder.
+
+| Option | What it does |
+|---|---|
+| `npm start -- --fade=2` | Tabs you don't look at fade out and close themselves after 2 minutes (default 10). |
+| `npm run kiosk` | Fullscreen for an exhibition; the browser resets itself after 2 minutes without a touch. |
+| `npm start -- --kiosk --idle=60` | Kiosk mode that resets after 60 seconds instead. |
+
+**Keys**: **H** opens and closes History (anywhere, except while typing). In History, **Esc** closes, **+ / −** zoom, **0** fits everything.
+
+> **If `npm start` says Electron failed to install** (this happens on Node 26, where Electron's own unzip fails silently):
+> unzip the cached `~/Library/Caches/electron/*/electron-v33*-darwin-arm64.zip` into `node_modules/electron/dist`
+> (for example with `ditto -x -k <zip> node_modules/electron/dist`), then write
+> `Electron.app/Contents/MacOS/Electron` into `node_modules/electron/path.txt`.
+
+### The history on the wall
+
+The twelve years of history on the wall belong to a demo profile generated in [`persona/`](persona/), so a visitor's few minutes of browsing land in a history that already has depth.
+
+- **Real**: every bookmarked address, whether it still answers today, and the Wayback Machine captures (from the day each copy was "kept").
+- **Made up**: the browsing itself (which pages were opened when, which links were followed), generated with a fixed seed so every run gives the same history.
+
+```sh
+node persona/check.mjs     # check every address today
+node persona/snaps.mjs     # find Wayback Machine captures
+node persona/build.mjs     # write persona/profile.json (and a website in persona/dist/)
+```
+
+---
+
+## The Chrome extension
+
+The extension brings Dangle Point into an ordinary browser.
+
+- **Hover a link** and a chip drops from it: *still there*, *moved*, *dangling* or *locked*, without opening it. Dangling links offer the Wayback Machine's last saved copy; live ones can be saved to the archive.
+- **Side panel**: every page hangs from the page whose link pointed you there, with what you did on each page hanging under it.
+- **Map**: the same trace, one row per tab. Arrows into closed, faded or missing pages turn red.
+- **Keep a copy**: a private archive of pages, saved while they are still there.
+- **Fading**: tabs you don't look at move into a grey "Fading" group, and can optionally be let go.
+
+**Install**: open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and choose the `extension` folder. Everything stays in your browser; see `extension/about.html` for what it keeps.
+
+---
+
+## What's where
+
+| | |
+|---|---|
+| `main.js` | Electron main process: windows, tabs, 404 detection, kept copies, kiosk and fade timers. |
+| `index.html`, `app.js` | The browser itself: tabs, address bar, bookmarks, profile, History card, nudges. |
+| `preload-host.js`, `preload-guest.js` | Bridges between the browser and the pages it shows. |
+| `start.html` | The home page. |
+| `wall.trails-version.html` | History: **List**. |
+| `wall.html` | History: **Web**. |
+| `browsing-page.html` | History: **Page**. |
+| `bookmarks-page.html`, `kept-page.html` | All Bookmarks and the Wayback Machine page. |
+| `covers/` | Pictures chosen for the home page. |
+| `persona/` | The demo profile and the scripts that build it. |
+| `site/` | Builds a public website from the copies marked "Publish". |
+| `extension/` | The Chrome extension. |
+| `docs/screenshots/` | The pictures in this README. |
