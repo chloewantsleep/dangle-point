@@ -106,7 +106,7 @@ a.print .img.none { filter: none !important; }
 
 /* the logo over the search box: letter tiles on a sagging red yarn. DANGLE hangs below it, each tile on its own
    short string, swinging out of step; its E has lost a pin and hangs crooked from one corner. POINT is pinned
-   tight to the yarn and keeps still, and a pointer comes by now and then and presses its T. */
+   tight to the yarn and keeps still. */
 .logo { position: relative; height: 92px; margin-bottom: 14px; pointer-events: auto; }
 .logo svg.line { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .logo .yarn-s { fill: none; stroke: var(--yarn); stroke-width: 2.4; stroke-linecap: round; filter: url(#rough); }
@@ -128,11 +128,7 @@ a.print .img.none { filter: none !important; }
 .logo:hover .hang.lost { animation-duration: .9s; }
 /* POINT: pinned, still */
 .tile.fixed::after { content: ''; position: absolute; left: 11.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFFFFF, #C9CDD2 45%, #7E848B 85%); box-shadow: 0 0 0 1px var(--ink); }
-.tile.press { animation: press 4.2s ease-in-out infinite; }
-@keyframes press { 0%, 52%, 70%, 100% { transform: none; box-shadow: 0 0 0 1.5px var(--ink), 3px 3px 0 #9E9D97; } 58% { transform: translate(2px, 2px); box-shadow: 0 0 0 1.5px var(--ink), 1px 1px 0 #9E9D97; } }
-.logo .cursor { position: absolute; width: 18px; height: 26px; overflow: visible; animation: tap 4.2s ease-in-out infinite; }
-@keyframes tap { 0%, 30%, 85%, 100% { transform: translate(22px, 14px); } 52%, 62% { transform: translate(0, 0); } 58% { transform: translate(-1px, 1px) scale(.94); } }
-@media (prefers-reduced-motion: reduce) { .hang, .hang.lost, .tile.press, .logo .cursor { animation: none; } .hang.lost { transform: rotate(22deg); } }
+@media (prefers-reduced-motion: reduce) { .hang, .hang.lost { animation: none; } .hang.lost { transform: rotate(22deg); } }
 </style>
 </head>
 <body>
@@ -188,8 +184,12 @@ function layout() {
   const W = innerWidth, H = innerHeight;
   // the search box sits in the middle, like a search engine's home page; the prints hang in a row above it and a row
   // below it, each a little staggered (as they were), sized to fit their band
-  const band = Math.max(150, H / 2 - 64 - 22), w = Math.max(96, Math.min(190, W * .135, (band - 34 - 52) / .72));
-  const rowTop = (y) => y < .3 ? 16 + (y - .08) / .09 * 26 : H / 2 + 76 + (y - .46) / .07 * 22;
+  // the logo and the search box sit together in the middle; the prints hang in a row above them and a row below,
+  // each a little staggered, sized to fit the room they have, and kept clear of both
+  const mid = document.getElementById('find').getBoundingClientRect(), CLEAR = 30;
+  const above = mid.top - CLEAR - 16, below = H - 16 - (mid.bottom + CLEAR);
+  const band = Math.max(120, Math.min(above, below)), w = Math.max(84, Math.min(190, W * .135, (band - 26 - 52) / .72));
+  const rowTop = (y) => y < .3 ? Math.max(16, mid.top - CLEAR - (w * .72 + 52) - 26) + (y - .08) / .09 * 26 : mid.bottom + CLEAR + (y - .46) / .07 * 22;
   const pins = LINES.map(() => []);
   prints.forEach((p) => {
     const lx = LINES[p.slot.line] * W, top = Math.round(rowTop(p.slot.y)), side = p.slot.side;
@@ -298,14 +298,10 @@ addEventListener('resize', layout);
   x += GAP + 7;
   let last = null;
   words[1].forEach((ch, i) => {
-    const t = document.createElement('span'); t.className = 'tile fixed' + (i === 2 ? ' y' : '') + (i === 4 ? ' press' : '');
+    const t = document.createElement('span'); t.className = 'tile fixed' + (i === 2 ? ' y' : '');
     t.textContent = ch; t.style.left = x + 'px'; t.style.top = (yAt(x + T / 2) - 2) + 'px'; L.append(t); last = t; x += T + G;
   });
-  // the pointer that comes to press the T
-  const cur = document.createElementNS(NS, 'svg'); cur.setAttribute('class', 'cursor'); cur.setAttribute('viewBox', '0 0 13 20');
-  cur.innerHTML = '<path d="M1 1v15.5l3.8-3.6 2.7 6.2 2.4-1-2.7-6.1h5.2z" fill="#FFFFFF" stroke="#141414" stroke-width="1.3" stroke-linejoin="round"/>';
-  cur.style.left = (parseFloat(last.style.left) + 16) + 'px'; cur.style.top = (parseFloat(last.style.top) + 18) + 'px';
-  L.append(cur);
+  layout();   // the logo makes the middle taller: lay the prints out round it again
 })();
 // the box goes where the address bar goes (the app does the searching); History opens the history card
 const html = document.documentElement, qIn = document.getElementById('q'), ask = document.getElementById('ask');
