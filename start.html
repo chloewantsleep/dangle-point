@@ -95,17 +95,26 @@ a.print.dead .img { box-shadow: none; }
 .box .go { background: var(--ink); color: #FFFFFF; }
 .box .go:hover { background: var(--yarn); }
 
-/* the pictures, printed cheaply: high-contrast black and white, one flat ink over it, and a halftone screen.
-   Looked at, they come back in their own colours. */
-a.print:nth-of-type(4n+1) { --tint: #F4CF47; } a.print:nth-of-type(4n+2) { --tint: #E8735A; }
-a.print:nth-of-type(4n+3) { --tint: #5FB3A9; } a.print:nth-of-type(4n+4) { --tint: #F2B880; }
-a.print:not(.dead) .img { position: relative; filter: contrast(1.2) brightness(1.04);
-  background-color: var(--tint) !important; background-blend-mode: luminosity; }   /* the picture's light and dark, in one ink */
+/* the pictures, printed cheaply: high-contrast black and white under a fine halftone screen (quiet, so they don't
+   take over the page). Looked at, they come back in their own colours. */
+a.print:not(.dead) .img { position: relative; filter: grayscale(1) contrast(1.2) brightness(1.04); }
 a.print:not(.dead) .img::after { content: ''; position: absolute; inset: 0; pointer-events: none; transition: opacity .35s;
-  background: radial-gradient(circle, rgba(20,20,20,.6) .9px, transparent 1.3px) 0 0 / 4px 4px; mix-blend-mode: multiply; opacity: .5; }
-a.print:not(.dead):hover .img { filter: none; background-blend-mode: normal; }
+  background: radial-gradient(circle, rgba(20,20,20,.6) .9px, transparent 1.3px) 0 0 / 4px 4px; mix-blend-mode: multiply; opacity: .45; }
+a.print:not(.dead):hover .img { filter: none; }
 a.print:not(.dead):hover .img::after { opacity: 0; }
 a.print .img.none { filter: none !important; }
+
+/* the logo over the search box: Dangle Point, and its full stop is a pin with a pointer hanging from it on a red
+   thread, swinging (kept clear of the yarn down the middle of the page) */
+.logo { display: flex; align-items: flex-start; justify-content: center; gap: 1px; padding-left: 26px; margin-bottom: 22px; font: 700 34px/1 var(--f-ui); letter-spacing: -.01em; color: var(--ink); pointer-events: auto; }
+.logo b { font-weight: 700; padding-top: 2px; }
+.pend { position: relative; width: 26px; height: 62px; margin: 25px 0 -25px; transform-origin: 50% 3px; animation: pend 3s ease-in-out infinite alternate; }
+.logo:hover .pend { animation-duration: .9s; }
+.pend::before { content: ''; position: absolute; left: calc(50% - 3.5px); top: 0; width: 7px; height: 7px; border-radius: 50%; background: #C9CDD2; box-shadow: 0 0 0 1.2px var(--ink); z-index: 1; }
+.pend i { position: absolute; left: calc(50% - .75px); top: 4px; width: 1.5px; height: 32px; background: var(--yarn); }
+.pend svg { position: absolute; left: calc(50% - 1px); top: 35px; width: 15px; height: 22px; overflow: visible; }
+@keyframes pend { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { .pend { animation: none; } }
 </style>
 </head>
 <body>
@@ -118,6 +127,7 @@ a.print .img.none { filter: none !important; }
 </svg>
 <div id="wall"></div>
 <form class="find" id="find" autocomplete="off" role="search">
+  <div class="logo" aria-label="Dangle Point"><b>Dangle Point</b><span class="pend" aria-hidden="true"><i></i><svg viewBox="0 0 13 20"><path d="M1 1v15.5l3.8-3.6 2.7 6.2 2.4-1-2.7-6.1h5.2z" fill="#FFFFFF" stroke="#141414" stroke-width="1.3" stroke-linejoin="round"/></svg></span></div>
   <div class="box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
     <input id="q" type="text" placeholder="Search or type an address" aria-label="Search or type an address">
     <div class="ask" id="ask" aria-live="polite"></div>
