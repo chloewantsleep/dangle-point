@@ -255,6 +255,11 @@ iframe.wall-pop { position: fixed; left: 0; width: 100%; border: 0; z-index: 90;
   background: radial-gradient(circle at 35% 30%, #FFFFFF 0, #C9CDD2 45%, #7E848B 85%, #5C6168 100%); box-shadow: 1.5px 2.5px 2px rgba(0,0,0,.35); }
 .tab.tab-fall { position: fixed; z-index: 96; margin: 0; pointer-events: none; box-shadow: 0 10px 20px -10px rgba(0,0,0,.4); }
 @media (prefers-color-scheme: dark) { iframe.wall-pop { background: #1A1B1E; } }
+/* History docked at the right edge: most of the card out of sight, a strip still showing; out, it covers the window */
+iframe.wall-dock { transition: transform .55s cubic-bezier(.2,.8,.2,1), box-shadow .3s; }
+iframe.wall-dock:not(.out) { pointer-events: none; }
+.wall-grab { position: fixed; z-index: 92; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { iframe.wall-dock { transition: none; } }
 iframe.bmall-pop { position: fixed; left: 0; width: 100%; border: 0; z-index: 90; background: transparent; color-scheme: normal; }
 /* while a bookmark folder is open, the page behind it goes out of focus */
 .veil.blur { top: var(--veil-top, 0px); backdrop-filter: blur(9px) saturate(.85); -webkit-backdrop-filter: blur(9px) saturate(.85);

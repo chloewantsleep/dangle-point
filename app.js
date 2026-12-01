@@ -1902,14 +1902,14 @@ function updateBadge() {
 }
 function nudgeCheck() {
   updateBadge();
-  if ((popEl && popEl.classList.contains('wall-pop')) || nudgeEl) return;
+  if (wallOut || nudgeEl) return;
   const { n, gone } = sinceSeen();
   const fresh = gone.filter(p => !nudgedGone.has(p.id));
   if (fresh.length) { gone.forEach(p => nudgedGone.add(p.id)); clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => showNudge(true), 1400); return; }
   if (n >= (lastNudgeN ? lastNudgeN + 3 : 2)) { lastNudgeN = n; clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => showNudge(false), 1400); }
 }
 function showNudge(dangled) {
-  if (nudgeEl || (popEl && popEl.classList.contains('wall-pop'))) return;
+  if (nudgeEl || wallOut) return;
   const { n, gone } = sinceSeen(), g = gone.length;
   if (!n) return;
   const c = el('div', 'nudge'); c.setAttribute('role', 'button'); c.tabIndex = 0;
@@ -1989,24 +1989,62 @@ function hangWall(fr, top) {
     { transform: 'translateY(0) rotate(.2deg)', offset: .9 },
     { transform: 'none' }], { duration: 900, delay: 90, fill: 'backwards' });
 }
-function toggleWall() { if (popEl && popEl.classList.contains('wall-pop')) closePop(); else openWall(); }
-// where each of List · Web · Page was left, while History is open (a fresh start each time it is opened)
+// History lives docked at the right edge of the window, the card pulled most of the way out of sight with a strip of
+// it still showing. Clicking the strip (or the History button, or H) slides the whole card out; closing slides it back.
+// The card stays loaded the whole time, so each of List · Web · Page keeps its place; while docked it catches up with
+// what has been browsed since.
+const WALL_PEEK = 200, WALL_SIDE = 28;
+let wallHover = false, wallEl = null, wallGrab = null, wallVeil = null, wallOut = false, wallView = 'list', wallSig = '';
 let wallMem = {};
+const wallSigNow = () => pages.length + ':' + history.length + ':' + pages.map(p => p.status || '').join('');
+function wallSrc() { return wallView === 'web' ? 'wall.html' : 'wall.trails-version.html?you=1'; }
+function wallLoad() {
+  wallSig = wallSigNow();
+  if (wallView === 'page') { const fr = wallEl; host.browsingPage(browsingNow()).then(u => { if (u && wallEl === fr) fr.src = u; }); }
+  else wallEl.src = wallSrc();
+}
+function wallPlace() {
+  if (!wallEl) return;
+  const top = bmbar.getBoundingClientRect().bottom + 30, w = innerWidth - 2 * WALL_SIDE, h = innerHeight - top - 24;
+  Object.assign(wallEl.style, { top: top + 'px', left: WALL_SIDE + 'px', width: w + 'px', height: h + 'px',
+    transform: wallOut ? 'none' : 'translateX(' + (innerWidth - WALL_SIDE - WALL_PEEK - (wallHover ? 28 : 0)) + 'px)' });
+  Object.assign(wallGrab.style, { top: top + 'px', left: (innerWidth - WALL_PEEK) + 'px', width: WALL_PEEK + 'px', height: h + 'px', display: wallOut ? 'none' : '' });
+}
+function dockWall() {
+  if (wallEl) return;
+  wallEl = document.createElement('iframe'); wallEl.className = 'wall-pop wall-dock'; wallEl.tabIndex = -1;
+  wallGrab = el('div', 'wall-grab'); wallGrab.title = 'History (H)';
+  wallGrab.addEventListener('click', () => { wallHover = false; openWall(); });
+  // a pointer over the strip pulls it out a little further, to say it comes out
+  wallGrab.addEventListener('mouseenter', () => { wallHover = true; wallPlace(); });
+  wallGrab.addEventListener('mouseleave', () => { wallHover = false; wallPlace(); });
+  document.body.append(wallEl, wallGrab);
+  wallPlace(); wallLoad();
+  addEventListener('resize', wallPlace);
+  // docked, it keeps up quietly with the browsing (never while someone is looking at it)
+  setInterval(() => { if (!wallOut && wallSigNow() !== wallSig) wallLoad(); }, 4000);
+}
+function toggleWall() { if (wallOut) closeWall(); else openWall(); }
 function openWall(web) {
   closePop();
   closeNudge(true);
+  dockWall();
   histSeenAt = Date.now(); lastNudgeN = 0; updateBadge();
-  wallMem = {};
-  const top = bmbar.getBoundingClientRect().bottom + 30, side = 28;
-  const fr = document.createElement('iframe'); fr.className = 'wall-pop';
-  fr.style.top = top + 'px'; fr.style.left = side + 'px'; fr.style.width = (innerWidth - 2 * side) + 'px'; fr.style.height = (innerHeight - top - 24) + 'px';
-  // no veil to look through: the window stays as it is; a click outside the card puts it away
-  veil = el('div', 'veil'); veil.addEventListener('mousedown', closePop); document.body.append(veil);
-  fr.src = web ? 'wall.html' : 'wall.trails-version.html?you=1';
-  popEl = fr; document.body.append(fr);
-  hangWall(fr, top);
-  fr.addEventListener('load', () => { try { fr.contentWindow.focus(); } catch (e) {} });   // so H and Esc reach it
+  if (web && wallView !== 'web') { wallView = 'web'; wallLoad(); }
+  else if (wallSigNow() !== wallSig) wallLoad();
+  wallOut = true; wallEl.classList.add('out'); wallPlace();
+  dpBtn.setAttribute('aria-pressed', 'true');
+  // a click outside the card slides it back
+  wallVeil = el('div', 'veil'); wallVeil.addEventListener('mousedown', closeWall); document.body.append(wallVeil);
+  try { wallEl.contentWindow.focus(); } catch (e) {}   // so H and Esc reach it
   stick('looked at history', 'look', .6);
+}
+function closeWall() {
+  if (!wallOut) return;
+  wallOut = false; wallEl.classList.remove('out'); wallPlace();
+  dpBtn.setAttribute('aria-pressed', 'false');
+  if (wallVeil) wallVeil.remove(); wallVeil = null;
+  try { wallEl.blur(); window.focus(); } catch (e) {}
 }
 function wallVisits() {
   // the things done on each page (not the visit itself: the page's strip already says that)
@@ -2020,16 +2058,16 @@ function wallVisits() {
 }
 addEventListener('message', (e) => {
   const m = e.data;
-  if (!m || !popEl || !popEl.classList.contains('wall-pop') || e.source !== popEl.contentWindow) return;
-  if (m.dp === 'wall-ready') popEl.contentWindow.postMessage({ dp: 'wall-data', visits: wallVisits(), back: wallMem[m.view] || null }, '*');
+  if (!m || !wallEl || e.source !== wallEl.contentWindow) return;
+  if (m.dp === 'wall-ready') wallEl.contentWindow.postMessage({ dp: 'wall-data', visits: wallVisits(), back: wallMem[m.view] || null }, '*');
   else if (m.dp === 'wall-state' && m.view) wallMem[m.view] = m.state;
-  else if (m.dp === 'page-ready') popEl.contentWindow.postMessage({ dp: 'page-back', back: wallMem.page || null }, '*');
-  else if (m.dp === 'wall-close') closePop();
+  else if (m.dp === 'page-ready') wallEl.contentWindow.postMessage({ dp: 'page-back', back: wallMem.page || null }, '*');
+  else if (m.dp === 'wall-close') closeWall();
   // List · Web · Page are three ways of looking at the same thing, all in this one frame
-  else if (m.dp === 'wall-history') { const fr = popEl; host.browsingPage(browsingNow()).then(u => { if (u && popEl === fr) fr.src = u; }); }
-  else if (m.dp === 'wall-list') popEl.src = 'wall.trails-version.html';
-  else if (m.dp === 'wall-web') popEl.src = 'wall.html';
-  else if (m.dp === 'wall-open' && m.url) { closePop(); goHere(m.url, { label: 'went back to ' + short(m.title || hostPath(m.url), 14) + ' from the wall' }); }
+  else if (m.dp === 'wall-history') { wallView = 'page'; wallLoad(); }
+  else if (m.dp === 'wall-list') { wallView = 'list'; wallEl.src = 'wall.trails-version.html'; }
+  else if (m.dp === 'wall-web') { wallView = 'web'; wallLoad(); }
+  else if (m.dp === 'wall-open' && m.url) { closeWall(); goHere(m.url, { label: 'went back to ' + short(m.title || hostPath(m.url), 14) + ' from the wall' }); }
 });
 
 // All Bookmarks opens over the page like a folder does: the page behind blurs, and every folder's yarn hangs
@@ -2083,7 +2121,7 @@ addEventListener('keydown', (e) => {
   else if (mod && k === 'z' && document.activeElement !== addr) { e.preventDefault(); cmdUndo(); }
   else if (mod && k === 'y') { e.preventDefault(); openBrowsing('#history'); }
   else if (k === 'h' && !mod && !e.altKey && document.activeElement !== addr) { e.preventDefault(); toggleWall(); }
-  else if (k === 'escape') { if (popEl) closePop(); else if (cmOpen) hideMenu();  else if (document.activeElement === addr) addr.blur(); else if (list) closeList(); else if (pmap) closePointers(); }
+  else if (k === 'escape') { if (wallOut) closeWall(); else if (popEl) closePop(); else if (cmOpen) hideMenu();  else if (document.activeElement === addr) addr.blur(); else if (list) closeList(); else if (pmap) closePointers(); }
 });
 
 // ---------- simulation and drawing ----------
@@ -2271,6 +2309,7 @@ function resetAll() {
   hideMenu();
   list = null;
   closePointers();
+  closeWall(); wallMem = {}; wallView = 'list';
   items.length = 0; history = []; pages = []; flights.length = 0;
   tabs.forEach(t => { if (t.wv.parentNode) t.wv.parentNode.removeChild(t.wv); });
   tabs = []; activeId = null;
@@ -2294,6 +2333,7 @@ function titlebar(win, title, onClose) {
 
 // ---------- start ----------
 openDefaultTabs();
+dockWall();
 stick('opened the browser', 'open', 1);
 requestAnimationFrame(step);
 })();
