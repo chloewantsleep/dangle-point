@@ -117,7 +117,7 @@ body { font-family: var(--f); }
   <div class="wall" id="wall"></div>
 </main>
 <script>
-const D = /*DATA*/null;
+const D = /*DATA*/null || (parent !== window && parent.__dpPageData && parent.__dpPageData.bookmarks) || null;   // (the app writes it in; the web demo hands it over)
 const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };

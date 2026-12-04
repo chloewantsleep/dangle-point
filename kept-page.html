@@ -103,7 +103,7 @@ a.print.dead { box-shadow: 0 0 0 1.5px var(--yarn), 5px 5px 0 #9E9D97 !important
   <svg id="pins" aria-hidden="true"></svg>
 </div>
 <script>
-const D = /*DATA*/null;
+const D = /*DATA*/null || (parent !== window && parent.__dpPageData && parent.__dpPageData.kept) || null;   // (the app writes it in; the web demo hands it over)
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const date = (ms) => new Date(ms).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });

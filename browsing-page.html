@@ -176,7 +176,7 @@ a.hr:hover { background: var(--hover) !important; }
 </main>
 <div class="levels"><button id="lvList" type="button" title="Every visit, year by year">List</button><button id="lvWeb" type="button" title="Each page once, and the ways between them">Web</button><button class="on" type="button" title="Every page, newest first">Page</button></div>
 <script>
-const D = /*DATA*/null;
+const D = /*DATA*/null || (parent !== window && parent.__dpPageData && parent.__dpPageData.browsing) || null;   // (the app writes it in; the web demo hands it over)
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const date = (ms) => new Date(ms).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });

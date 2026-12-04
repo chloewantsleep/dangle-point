@@ -5,7 +5,9 @@
 Dangle Point is a web browser that shows you the pointers you make while you browse, and what becomes of them.
 It was made for *Parts of Speech: Reimagining Computing through Verbs* (Harvard GSD, Fall 2026), around the verb **dangle**.
 
-![The home page: links pinned to red yarn, a search box in the middle](docs/screenshots/home.jpg)
+**Try it in your browser: [chloewantsleep.github.io/dangle-point](https://chloewantsleep.github.io/dangle-point/)** (a demo with pictures of a few real pages; nothing to install). The full browser runs as an app: see [Running it](#running-it).
+
+![The home page: DANGLE hangs slack from the red yarn, POINT is pulled taut to an arrow; History hangs at the right](docs/screenshots/home.jpg)
 
 ---
 
@@ -26,6 +28,9 @@ The project has two halves:
 |---|---|
 | **The browser** (this folder) | An Electron browser: the speculative half, built for the exhibition. |
 | **The extension** ([`extension/`](extension/)) | A Chrome extension: the useful half, to bring the same ideas into everyday browsing. |
+| **The web demo** ([`web/`](web/)) | The browser as a web page, with pictures of a few real pages: [try it](https://chloewantsleep.github.io/dangle-point/). |
+
+The browser is drawn as an old desktop computer (white paper, thin black lines, pinstriped title bars, red yarn). The first version, drawn like Chrome, is kept on the [`chrome-style`](https://github.com/chloewantsleep/dangle-point/tree/chrome-style) branch.
 
 ---
 
@@ -39,8 +44,6 @@ In the bottom-left corner, **Proposal of Dangle Point** opens the project's prop
 
 ### Bookmarks that decay
 
-![A bookmark folder opened as a yarn; dead bookmarks fall to the floor](docs/screenshots/bookmarks.jpg)
-
 A bookmark folder opens as a length of yarn dropping from the bookmarks bar, with each bookmark threaded on it like a card.
 
 - **Green**: still there.
@@ -50,6 +53,8 @@ A bookmark folder opens as a length of yarn dropping from the bookmarks bar, wit
 
 ### History: one card, three views
 
+![The History side panel, updating as links are followed](docs/screenshots/side-panel.jpg)
+
 History is always open as a side panel at the right of the window, hung from the round **History** button on a yarn. It updates as you browse: each page you reach, which link led there (`← "via"`, `typed`, `new tab`), how often it turns up (`×N`), and what you did on it. Pages that lead nowhere turn into red dashed cards.
 
 **Expand to all** (or the History button, **H**, or History on the home page) grows the side panel into a big card over the window; its cards fly to the same pages there, and closing shrinks it back. The same history can be read three ways, switched at the bottom right, each with a **Key** at the bottom left:
@@ -58,9 +63,7 @@ History is always open as a side panel at the right of the window, hung from the
 
 **List**: every sitting is a trail, read left to right one link at a time. A page opened in a new tab branches downward. Each card says which link led there (`← "related work"`) and how many times that page turns up across the years (`×35`). What was done on a page hangs under it on a grey thread. Trails are grouped by year, and the month bar at the bottom chooses which stretch of time is on the wall.
 
-![Brought closer: every time this page turns up, and where each visit came from](docs/screenshots/history-you.jpg)
-
-**You, today**: when it opens, History goes straight to the visitor's own trail (the black-framed cards, *YOU · TODAY*), finds the last page they reached that someone reached before, and **brings closer** every earlier time that page was opened. Each of those cards now says where that visit came from (*from Etherpad*, *from The Mother of All Demos*) and when. Click any card to bring its own occurrences closer.
+It opens on the newest part: the visitor's own trail (*YOU · TODAY*). Click any card to bring closer every other time that page was opened, each saying where that visit came from.
 
 ![Web: each page once, and the ways between them](docs/screenshots/history-web.jpg)
 
@@ -74,19 +77,19 @@ Each view remembers where you left it while the card is open, so switching back 
 
 ### What dangles, falls
 
-![Gone pages tip off their pin, fall to the floor and fade; an empty outline stays](docs/screenshots/history-falling.jpg)
-
 In all three views, a page that led nowhere lets go **once it is on screen**: it tips off its pin, falls to the floor of the view, bounces once, lies there for a moment, and fades away over about eighteen seconds. An empty dashed outline stays where it was, and the yarn still points there. Anything off screen waits until you look at it.
 
 Closing a tab works the same way: the tab lets go of the tab bar at one corner, then falls and is gone.
 
 ### Nothing at this address
 
+![Nothing at this address: the source card has fallen; the yarn points at the error](docs/screenshots/gone.jpg)
+
 When an address leads nowhere, the page shows the pointer itself: the card it came from (the search page, the page with the link, or the address bar), a red yarn to the address, and the address turning into its error (404, 403, *no server answers here*). Then the source card's line goes dashed, it loses its pin, and it falls. One folded line tells how often you reached the page before it went, and **Copies left** opens your own kept copy or the Wayback Machine's last.
 
 ### Profile and the Wayback Machine
 
-<img src="docs/screenshots/profile.jpg" alt="The profile card, hung from its corner" width="49%"> <img src="docs/screenshots/wayback.jpg" alt="Kept copies, pinned to yarn" width="49%">
+<img src="docs/screenshots/profile.jpg" alt="The profile card, hung from the avatar" width="49%"> <img src="docs/screenshots/bookmarks.jpg" alt="A bookmark folder opened as a length of yarn" width="49%">
 
 The profile hangs from the avatar by one corner. Each count opens what it counts: **All Bookmarks**, **Browsing History**, and the **Wayback Machine**.
 
@@ -119,6 +122,17 @@ The browser opens on two tabs: the home page in front, and this repository behin
 > unzip the cached `~/Library/Caches/electron/*/electron-v33*-darwin-arm64.zip` into `node_modules/electron/dist`
 > (for example with `ditto -x -k <zip> node_modules/electron/dist`), then write
 > `Electron.app/Contents/MacOS/Electron` into `node_modules/electron/path.txt`.
+
+### The web demo
+
+The same browser also runs as a web page, for trying it without installing anything: [chloewantsleep.github.io/dangle-point](https://chloewantsleep.github.io/dangle-point/). A web page can't open other sites the way a browser does, so the demo carries pictures of a few real pages (Wikipedia's *Link rot*, *Wayback Machine*, *GeoCities*, *Project Xanadu*…) with their links laid over them where they were, and a small search over them and the profile's years. Addresses that are gone in the profile lead nowhere, as they do in the app; anything else says plainly that it isn't kept in the demo, and offers the real page.
+
+```sh
+npm run web          # build it into web/dist
+npm run web:deploy   # build it and publish it on GitHub Pages (the gh-pages branch)
+```
+
+`web/host.js` stands in for Electron's main process and its `<webview>`; `web/guest.js` is what `preload-guest.js` does inside each page. The pictures come from `web/tools/capture.mjs` (run against the app with `--remote-debugging-port=9341`).
 
 ### The history on the wall
 
@@ -165,4 +179,5 @@ The extension brings Dangle Point into an ordinary browser.
 | `persona/` | The demo profile and the scripts that build it. |
 | `site/` | Builds a public website from the copies marked "Publish". |
 | `extension/` | The Chrome extension. |
-| `docs/screenshots/` | The pictures in this README. |
+| `web/` | The web demo: Electron's part done in a page, the demo's own pages, and the pictures of real pages. |
+| `docs/` | The proposal (`proposal.md`, with diagrams), the design system, and the pictures in this README. |
