@@ -722,7 +722,7 @@ function listPose(i, n) {
     rot: from.rot + (to.rot - from.rot) * e + Math.sin(e * Math.PI) * .4 * (n % 2 ? 1 : -1), done: t >= 1
   };
 }
-function pagesChanged() { mapChanged(); renderTree(); nudgeCheck(); }
+function pagesChanged() { mapChanged(); renderTree(); updateBadge(); }
 // The map redraws whenever anything happens, except while chips are mid-flight into it (they aim at its rows);
 // then it waits and redraws as soon as they land.
 let mapTimer = 0;
@@ -1255,11 +1255,7 @@ function refreshAll() {
 function renderHead() {
   const head = treeEl.querySelector('.tr-head');
   if (!head) return;
-  const nd = pages.filter(p => p.how === 'link' && dangling(p)).length;
-  const np = pages.filter(p => p.how === 'link').length;
-  const hanging = history.filter(h => h.item && h.item.attached && !h.fallen).length;
   head.textContent = '';
-  void hanging; void nd; void np;
   // the side panel is History's List, kept up to date as the visitor browses: one line under the title bar,
   // Today on the left and a small "Expand to all" on the right, which grows it into the whole card
   const t = el('div', 'tr-title');
@@ -1546,7 +1542,7 @@ function closePop() { const sw = treeEl && treeEl.closest('.tr-win');
     const w = popEl; w.style.pointerEvents = 'none'; popEl = null;
     if (!sideMorph(sw, w, true)) { w.remove(); sw.style.visibility = ''; document.querySelectorAll('.side-tie, .side-pin').forEach(n => n.style.visibility = ''); }
   }
-  if (popEl && popEl.classList.contains('wall-pop') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const w = popEl; w.style.pointerEvents = 'none'; w.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(' + Math.round(innerHeight * .45) + 'px) rotate(3deg)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' }).finished.then(() => w.remove(), () => w.remove()); popEl = null; } if (popEl) popEl.remove(); if (veil) veil.remove(); popEl = veil = null; document.querySelectorAll('.bmm-tie:not(.nudge-tie):not(.nudge-pin):not(.side-tie):not(.side-pin), .bmi-fallen').forEach(t => t.remove()); bmbar.querySelectorAll('.bmf.on').forEach(b => b.classList.remove('on')); }
+  if (popEl && popEl.classList.contains('wall-pop') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const w = popEl; w.style.pointerEvents = 'none'; w.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(' + Math.round(innerHeight * .45) + 'px) rotate(3deg)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' }).finished.then(() => w.remove(), () => w.remove()); popEl = null; } if (popEl) popEl.remove(); if (veil) veil.remove(); popEl = veil = null; document.querySelectorAll('.bmm-tie:not(.side-tie):not(.side-pin), .bmi-fallen').forEach(t => t.remove()); bmbar.querySelectorAll('.bmf.on').forEach(b => b.classList.remove('on')); }
 function openPop(anchor, node, alignRight) {
   closePop();
   // a clear sheet over the pages, so a click anywhere (even inside a page) closes the menu
@@ -1941,7 +1937,7 @@ function openBrowsing(hash) {
 }
 // ---------- asking to be looked at ----------
 // The History button counts the links followed since History was last opened (red when one of them led nowhere).
-let histSeenAt = Date.now(), lastNudgeN = 0, nudgeEl = null;
+let histSeenAt = Date.now();
 function sinceSeen() {
   const ps = pages.filter(p => p.how === 'link' && p.born > histSeenAt && !isStart(p.url));
   return { n: ps.length, gone: ps.filter(p => p.status === 'gone') };
@@ -1953,17 +1949,6 @@ function updateBadge() {
   if (!b) { b = el('em', 'dp-n'); dpBtn.append(b); }
   if (b.textContent !== String(n)) { b.textContent = n; b.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
   b.classList.toggle('dang', gone.length > 0);
-}
-// (the card that used to drop from History after a few links, "You just followed N links", is gone: the side panel
-// already shows every link as it happens; only the count on the button is left)
-function nudgeCheck() { updateBadge(); }
-function closeNudge(now) {
-  if (!nudgeEl) return;
-  const { c, tie, pin } = nudgeEl; nudgeEl = null;
-  if (now || matchMedia('(prefers-reduced-motion: reduce)').matches) { c.remove(); tie.remove(); pin.remove(); return; }
-  c.style.pointerEvents = 'none';
-  c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-26px) rotate(3deg)', opacity: 0 }], { duration: 320, easing: 'ease-in', fill: 'forwards' })
-    .finished.then(() => { c.remove(); tie.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], { duration: 140, fill: 'forwards' }).finished.then(() => tie.remove(), () => tie.remove()); pin.remove(); }, () => { c.remove(); tie.remove(); pin.remove(); });
 }
 
 // The Wall: all the history there is (the years before, and today), in a frame over the window
@@ -2058,8 +2043,7 @@ function openWall(web, from) {
   // the side panel, when the side panel is there to grow from
   if (from === undefined) from = sideOn();
   closePop();
-  closeNudge(true);
-  histSeenAt = Date.now(); lastNudgeN = 0; updateBadge();
+  histSeenAt = Date.now(); updateBadge();
   wallMem = {};
   const top = bmbar.getBoundingClientRect().bottom + 30, side = 28;
   const fr = document.createElement('iframe'); fr.className = 'wall-pop';
