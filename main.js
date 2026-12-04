@@ -159,29 +159,8 @@ const extFile = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 let DPCheck = null;
 const checker = () => DPCheck || (DPCheck = new Function('fetch', extFile('shared.js') + '\n' + extFile('check.js') + '\n;return DPCheck;')(
   (url, opts) => session.fromPartition(PARTITION).fetch(url, opts)));
-// In this browser the page-side pieces wear the same look as the home page and the bookmarks: white paper,
-// square corners, ink instead of blue, red yarn for what hangs. (The Chrome extension keeps its own look.)
-const LOOK = `
-    :host { --accent: #1B1B1D; --yarn: #A8182C; --yarn-dark: #6A0C19; --fuzz: rgba(168,24,44,.22);
-      --paper-sh: 0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.07), 0 12px 24px -12px rgba(0,0,0,.4); }
-    @media (prefers-color-scheme: dark) { :host { --accent: #E8E8EA; --yarn: #D23A4E; --yarn-dark: #8E1A2B; --fuzz: rgba(210,58,78,.22);
-      --paper-sh: 0 0 0 1px rgba(255,255,255,.06), 0 12px 24px -12px rgba(0,0,0,.8); } }
-    .chip, .land, .hist { border: 0 !important; border-radius: 1px !important; box-shadow: var(--paper-sh) !important; }
-    .chip.dead, .land.gone { outline: 1.5px dashed var(--gone); outline-offset: -1.5px; }
-    .land { padding-top: 15px; }
-    .land::before { content: ''; position: absolute; left: calc(var(--ox, 20px) - 4px); top: 4px; width: 8px; height: 8px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(30,30,34,.55) 0 2.2px, rgba(0,0,0,.12) 3px, transparent 4px); }
-    .landthread, .thread { border-left: 0 !important; width: 3px !important; margin-left: -1.5px; border-radius: 1.5px;
-      background: linear-gradient(90deg, var(--yarn), var(--yarn-dark)); box-shadow: 0 0 2px var(--fuzz); }
-    .knot { background: var(--yarn); }
-    .fly { border-left: 0 !important; width: 3px !important; margin-left: -1.5px; border-radius: 1.5px; background: linear-gradient(90deg, var(--yarn), var(--yarn-dark)); box-shadow: 0 0 2px var(--fuzz); }
-    .fly::before { display: none; }
-    .flyknot { background: var(--yarn); }
-    button { border-radius: 1px; }
-    .hist header, .hist footer { border-color: rgba(0,0,0,.08); }
-`;
+// (the page-side pieces wear the browser's look: it is in content.js itself, shared with the Chrome extension)
 const electronLook = (code) => code
-  .replace('</style>`;', LOOK + '</style>`;')
   .replace('hold = setTimeout(out, 3800);', 'hold = setTimeout(out, 1800);')   // the landing chip goes back up sooner
   // no string-pulling on links here (an extension experiment): a press on a link is always just a click, like Chrome
   .replace('pull = { a, x0: e.clientX, y0: e.clientY, rope: null };', 'void a;');   // the landing chip goes back up sooner

@@ -10,7 +10,8 @@ const DEFAULTS = {
   fade: true,         // put tabs nobody has looked at into a grey "Fading" group
   fadeMin: 30,        // minutes unseen before a tab starts fading
   letGo: false,       // close faded tabs after a while (off unless you turn it on)
-  letGoMin: 240       // minutes unseen before a faded tab is let go
+  letGoMin: 240,      // minutes unseen before a faded tab is let go
+  gonePage: true      // when an address leads nowhere, show the pointer (gone.html) instead of the error
 };
 const MAX_PAGES = 3000, MAX_EVENTS = 6000, HANG = 12;
 
@@ -39,6 +40,9 @@ function save() {
 }
 
 const byId = (id) => S.pages.find(p => p.id === id) || null;
+const shownGone = {};   // tab -> the address whose "nothing at this address" page it was last shown
+// "you, today": this day's browsing (or, after a demo profile was loaded, what was browsed since)
+const youSince = () => Math.max(new Date().setHours(0, 0, 0, 0), S.youSince || 0);
 const tabRec = (tabId) => S.tabs[tabId] || (S.tabs[tabId] = { page: null, seen: Date.now(), faded: false });
 const pageOf = (tabId) => { const t = S.tabs[tabId]; return t && t.page ? byId(t.page) : null; };
 
@@ -139,6 +143,12 @@ chrome.webNavigation.onErrorOccurred.addListener(async (d) => {
   }
   p.status = 'gone'; p.code = d.error.replace(/^net::ERR_/, '').toLowerCase().replace(/_/g, ' ');
   addEvent('gone: ' + DP.short(DP.hostPath(d.url), 24), 'zero', p.id, { pageChip: true, pointer: p.how === 'link', via: p.via, gone: true });
+  // instead of Chrome's error page, the pointer itself (once: coming Back to this address leaves Chrome's page alone)
+  const last = shownGone[d.tabId];
+  if (S.settings.gonePage !== false && !(last && last.url === DP.norm(d.url) && Date.now() - last.at < 60000)) {
+    shownGone[d.tabId] = { url: DP.norm(d.url), at: Date.now() };
+    chrome.tabs.update(d.tabId, { url: chrome.runtime.getURL('gone.html?id=' + p.id) }).catch(() => {});
+  }
 });
 
 chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
@@ -312,6 +322,7 @@ async function handle(m, sender) {
     case 'publishKept': { const k = S.kept.find(x => x.id === m.id); if (k) { k.publish = !!m.on; save(); } return {}; }
     case 'exportSite': return exportSite();
     case 'loadProfile': {
+      S.youSince = Date.now();   // what is browsed from now on is "you, today"; the profile's years come before
       // someone's years of browsing (persona/trace.json), moved in time so their last session ends just now
       const d = m.data || {};
       if (!Array.isArray(d.pages) || !Array.isArray(d.events)) return { error: 'That file is not a Dangle Point profile.' };
@@ -331,7 +342,7 @@ async function handle(m, sender) {
       chrome.tabs.create({ url: chrome.runtime.getURL('kept.html'), index: sender.tab ? sender.tab.index + 1 : undefined });
       return {};
     case 'openMap':
-      chrome.tabs.create({ url: chrome.runtime.getURL('map.html'), index: sender.tab ? sender.tab.index + 1 : undefined });
+      chrome.tabs.create({ url: chrome.runtime.getURL('history.html'), index: sender.tab ? sender.tab.index + 1 : undefined });
       return {};
     case 'history': {
       // everything done, newest page first; each page says where it came from and what was done on it
@@ -353,6 +364,46 @@ async function handle(m, sender) {
       if (!from) return {};
       return { from: from.title, fromId: from.id, via: p.via, fx: l.fx, gone: p.status === 'gone', code: p.code, otherTab: from.tab !== p.tab };
     }
+    // ----- History, all of it (history.html hosts the browser's List, Web and Page views) -----
+    case 'wallData': {
+      // what was done on each page (not the visit itself: the page's card already says that)
+      const keepEv = (e) => !e.pageChip && !/^(visited|looked at|came home|went back|went forward|switched to) /.test(e.label);
+      const evOf = new Map();
+      S.events.forEach(e => { if (e.page && keepEv(e)) { const a = evOf.get(e.page) || []; a.push({ born: e.born, label: e.label }); evOf.set(e.page, a); } });
+      const you = youSince();
+      const idOf = (p) => (p.born >= you ? 's' : 'p') + p.id;
+      return { visits: S.pages.filter(p => DP.isWeb(p.url)).map(p => {
+        const f = p.from && byId(p.from);
+        return { id: idOf(p), tab: (p.born >= you ? 's' : 'p') + p.tab, url: p.url, title: p.title, born: p.born, how: p.how,
+          from: f ? idOf(f) : null, via: p.via || '', status: p.status, code: p.code || '', evs: evOf.get(p.id) || [] };
+      }) };
+    }
+    case 'browsingData': {
+      const pages = S.pages.filter(p => DP.isWeb(p.url)).map(p => ({ id: p.id, url: p.url, title: p.title || '', born: p.born, how: p.how, from: p.from || null, via: p.via || '', status: p.status, code: p.code || '' }));
+      return { now: Date.now(), pages, bookmarks: [] };
+    }
+    // ----- nothing at this address (gone.html) -----
+    case 'goneInfo': {
+      const p = byId(Number(m.id)); if (!p) return {};
+      const f = p.from && byId(p.from), prev = p.prev && byId(p.prev);
+      const past = S.pages.filter(x => x.id !== p.id && DP.norm(x.url) === DP.norm(p.url) && x.status !== 'gone').map(x => {
+        const xf = x.how === 'link' && x.from ? byId(x.from) : null;
+        return { born: x.born, how: x.how, via: x.via || '', from: xf ? { title: xf.title, url: xf.url } : null };
+      }).reverse();
+      const k = S.kept.filter(x => DP.norm(x.url) === DP.norm(p.url)).at(-1);
+      const archive = await Promise.race([DPCheck.wayback(p.url).catch(() => ({ none: true })), new Promise(r => setTimeout(() => r({ unsure: true }), 8000))]);
+      return { url: p.url, how: p.how, code: p.code || '', from: f ? f.title || DP.hostPath(f.url) : prev ? prev.title || DP.hostPath(prev.url) : '',
+        past, kept: k ? { id: k.id, at: k.at } : null, archive };
+    }
+    case 'isGone': {
+      // a page asks whether its server said nothing is here (404 and the like): then the pointer is laid over it
+      const p = tabId !== undefined && pageOf(tabId);
+      return p && p.status === 'gone' && S.settings.gonePage !== false && DP.norm(p.url) === DP.norm(sender.url || '') ? { id: p.id } : {};
+    }
+    case 'openUrl': chrome.tabs.update(tabId, { url: m.url }).catch(() => {}); return {};
+    case 'openHistory':
+      chrome.tabs.create({ url: chrome.runtime.getURL('history.html' + (m.view ? '?view=' + m.view : '')) });
+      return {};
     case 'clear':
       S.pages = []; S.events = []; S.tabs = {};
       await seedOpenTabs();
@@ -409,8 +460,8 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => 
 // Only when loaded unpacked from a folder ("Load unpacked"); an installed copy never does this.
 // Every second it re-reads its own files; when one differs, the extension reloads and the tab you were
 // looking at is refreshed, so the hover chip picks up the new code too.
-const DEV_FILES = ['manifest.json', 'background.js', 'shared.js', 'check.js', 'content.js', 'view.js', 'pages.css',
-  'panel.html', 'panel.js', 'map.html', 'map.js', 'about.html', 'kept.html', 'kept.js'];
+const DEV_FILES = ['manifest.json', 'background.js', 'shared.js', 'check.js', 'content.js', 'pages.css', 'panel.html', 'panel.js', 'panel.css',
+  'history.html', 'history.js', 'gone.html', 'gone.js', 'gone.css', 'about.html', 'kept.html', 'kept.js'];
 chrome.management.getSelf((me) => {
   if (!me || me.installType !== 'development') return;
   let last = null;
@@ -438,7 +489,7 @@ chrome.runtime.onInstalled.addListener(async (d) => {
 function makeMenu() {
   const web = ['http://*/*', 'https://*/*'];
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: 'dp-history', title: 'Dangle Point: Dangle-Point Map', contexts: ['all'], documentUrlPatterns: web });
+    chrome.contextMenus.create({ id: 'dp-history', title: 'Dangle Point: History, all of it', contexts: ['all'], documentUrlPatterns: web });
     chrome.contextMenus.create({ id: 'dp-keep-page', title: 'Dangle Point: keep a copy of this page', contexts: ['page', 'selection', 'image'], documentUrlPatterns: web });
     chrome.contextMenus.create({ id: 'dp-keep-link', title: 'Dangle Point: keep a copy of this link', contexts: ['link'], targetUrlPatterns: web, documentUrlPatterns: web });
     chrome.contextMenus.create({ id: 'dp-library', title: 'Dangle Point: my Wayback Machine', contexts: ['all'], documentUrlPatterns: web });
@@ -448,7 +499,7 @@ chrome.runtime.onInstalled.addListener(makeMenu);
 chrome.runtime.onStartup.addListener(makeMenu);
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (!tab || tab.id < 0) return;
-  if (info.menuItemId === 'dp-history') chrome.tabs.sendMessage(tab.id, { type: 'historyList' }).catch(() => {});
+  if (info.menuItemId === 'dp-history') chrome.tabs.create({ url: chrome.runtime.getURL('history.html'), index: tab.index + 1 });
   else if (info.menuItemId === 'dp-keep-page') keepCopy(tab.url, tab.id).then(r => chrome.tabs.sendMessage(tab.id, { type: 'kept', r, url: tab.url }).catch(() => {}));
   else if (info.menuItemId === 'dp-keep-link') keepCopy(info.linkUrl, tab.id, info.selectionText || '').then(r => chrome.tabs.sendMessage(tab.id, { type: 'kept', r, url: info.linkUrl }).catch(() => {}));
   else if (info.menuItemId === 'dp-library') chrome.tabs.create({ url: chrome.runtime.getURL('kept.html'), index: tab.index + 1 });

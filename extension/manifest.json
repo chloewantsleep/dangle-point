@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Dangle Point",
   "short_name": "Dangle Point",
-  "version": "0.1.0",
-  "description": "Every link is a pointer. See which ones still point at something before you click, and trace what you left hanging.",
+  "version": "0.2.0",
+  "description": "Every link is a pointer. See what you point at while you browse, and what dangles: History hung in the side panel, and the pointer itself when an address leads nowhere.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -50,6 +50,20 @@
         "content.js"
       ],
       "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "gone.html",
+        "gone.css",
+        "gone.js",
+        "shared.js"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
     }
   ]
 }

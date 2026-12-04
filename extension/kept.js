@@ -4,6 +4,11 @@
   const $ = (id) => document.getElementById(id);
   const list = $('list'), q = $('q');
   const status = new Map();   // kept id -> result of checking the original again
+  // (the trace, read straight from storage, and read again whenever it changes)
+  const View = {
+    load: async () => (await chrome.storage.local.get('state')).state || { pages: [], events: [], tabs: {}, settings: {}, kept: [] },
+    subscribe: (fn) => chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.state) fn(c.state.newValue || {}); })
+  };
   let S = await View.load();
   const send = (m) => chrome.runtime.sendMessage(m);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };

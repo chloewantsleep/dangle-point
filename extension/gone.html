@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nothing at this address</title>
+<!-- An address that led nowhere, as the browser shows it: the card the pointer came from, a red yarn to the address,
+     the address turning into its error. Then the source card's line goes dashed, it loses its pin, and it falls. -->
+<link rel="stylesheet" href="gone.css">
+</head>
+<body>
+<button class="own" id="own" hidden>Show the site's own page ×</button>
+<main class="gone-in">
+  <div class="gp">
+    <div class="gp-sbox"><div class="gp-src"><small>from</small><span id="from">…</span></div></div>
+    <div class="gp-arrow"><svg class="gp-yarn" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2 C 30 13, 70 13, 100 2"/></svg></div>
+    <div class="gp-dst"><div class="gp-card"><span class="gp-was" id="was"></span><span class="gp-code" id="code"></span></div></div>
+  </div>
+  <div class="gone-past" id="past" hidden>
+    <button class="gone-sum" id="sum" type="button" aria-expanded="false"></button>
+    <ul class="gone-trail folded" id="trail"></ul>
+  </div>
+  <div class="gone-left" id="left"><p class="wait">Looking for what is left of it…</p></div>
+</main>
+<script src="shared.js"></script>
+<script src="gone.js"></script>
+</body></html>

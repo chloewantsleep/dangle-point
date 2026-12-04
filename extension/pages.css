@@ -68,3 +68,10 @@ button { font: inherit; color: inherit; }
 .node.gone { border-color: var(--gone); }
 .node.gone > i { background: var(--gone); }
 .node.gone .tt span { color: var(--gone); }
+
+/* ===== the Dangle Point look (the browser's): white paper, thin black lines, hard grey shadows, Geneva, red for what dangles ===== */
+:root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+  --page: #FFFFFF; --panel: #FFFFFF; --card: #FFFFFF; --hover: #FBEAA0; --ink: #141414; --muted: #5C5C58; --line: #141414;
+  --accent: #141414; --on-accent: #FFFFFF; --gone: #A8182C; --alive: #2E9A63; --shadow: 4px 4px 0 #9E9D97;
+  --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; color-scheme: light; }
+button { border-radius: 6px; }

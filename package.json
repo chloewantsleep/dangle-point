@@ -8,7 +8,8 @@
     "kiosk": "electron . --kiosk",
     "site": "node site/build.mjs",
     "web": "node web/build.mjs",
-    "web:deploy": "node web/deploy.mjs"
+    "web:deploy": "node web/deploy.mjs",
+    "extension": "node extension/build.mjs"
   },
   "devDependencies": {
     "electron": "^33.0.0"

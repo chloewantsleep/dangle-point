@@ -91,6 +91,21 @@
     .hist footer { display: flex; gap: 6px; padding: 8px 12px 10px; border-top: 1px solid var(--line); }
     .hist .empty { padding: 14px 12px; color: var(--muted); }
     canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
+    /* the Dangle Point look (the browser's): white paper, thin black lines, hard grey shadows, Geneva, red yarn for what hangs */
+    :host { --card: #FFFFFF; --ink: #141414; --muted: #5C5C58; --line: #141414; --accent: #141414; --gone: #A8182C; --page: #FFFFFF;
+      --yarn: #A8182C; --yarn-dark: #6A0C19; --fuzz: rgba(168,24,44,.22); --paper-sh: 0 0 0 1.2px #141414, 4px 4px 0 #9E9D97;
+      --f: Geneva, "Helvetica Neue", Arial, sans-serif; }
+    .chip, .land, .hist { border: 0 !important; border-radius: 5px !important; box-shadow: var(--paper-sh) !important; }
+    .chip.dead, .land.gone { outline: 1.5px dashed var(--gone); outline-offset: -1.5px; box-shadow: none !important; }
+    .land { padding-top: 15px; }
+    .land::before { content: ''; position: absolute; left: calc(var(--ox, 20px) - 4px); top: 4px; width: 8px; height: 8px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff 0 12%, #d3d6db 30%, #80858d 72%, #4a4e55); box-shadow: 1px 1.5px 1.5px rgba(0,0,0,.35); }
+    .landthread, .thread, .fly { border-left: 0 !important; width: 2px !important; margin-left: -1px; border-radius: 1px;
+      background: linear-gradient(90deg, var(--yarn), var(--yarn-dark)); box-shadow: 0 0 2px var(--fuzz); }
+    .fly::before { display: none; }
+    .knot, .flyknot { background: var(--yarn); }
+    button { border-radius: 6px; }
+    .hist header, .hist footer { border-color: #141414; }
   </style>`;
   (document.documentElement || document.body).appendChild(host);
 
@@ -216,7 +231,7 @@
       list.append(row);
     }
     const foot = el('footer');
-    const map = el('button', '', 'Open the map'); map.onclick = () => { send({ type: 'openMap' }); closeHistory(); };
+    const map = el('button', '', 'Expand to all'); map.onclick = () => { send({ type: 'openMap' }); closeHistory(); };
     foot.append(map);
     box.append(head, list, foot);
     root.append(box);
@@ -228,6 +243,15 @@
   addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHistory(); }, true);
 
   send({ type: 'arrival' }).then((r) => { if (r && r.from) land(r); });
+  // a page whose server said nothing is here: the pointer, laid over it (with a way to see the site's own page)
+  send({ type: 'isGone' }).then((r) => {
+    if (!r || !r.id || !(chrome.runtime && chrome.runtime.getURL)) return;
+    const f = document.createElement('iframe');
+    f.src = chrome.runtime.getURL('gone.html?overlay=1&id=' + r.id);
+    f.style.cssText = 'all: initial; position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; z-index: 2147483646; background: #fff;';
+    document.documentElement.append(f);
+    addEventListener('message', (e) => { if (e.source === f.contentWindow && e.data && e.data.dp === 'gone-close') f.remove(); });
+  });
   addEventListener('copy', () => {
     const s = clip(String(getSelection()), 60);
     if (s) send({ type: 'copy', text: s });

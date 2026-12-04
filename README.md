@@ -151,13 +151,17 @@ node persona/build.mjs     # write persona/profile.json (and a website in person
 
 ## The Chrome extension
 
-The extension brings Dangle Point into an ordinary browser.
+The extension brings Dangle Point into an ordinary browser, drawn the same way as the browser (version 0.2).
 
-- **Hover a link** and a chip drops from it: *still there*, *moved*, *dangling* or *locked*, without opening it. Dangling links offer the Wayback Machine's last saved copy; live ones can be saved to the archive.
-- **Side panel**: every page hangs from the page whose link pointed you there, with what you did on each page hanging under it.
-- **Map**: the same trace, one row per tab. Arrows into closed, faded or missing pages turn red.
+- **History in the side panel**: click the toolbar icon. As in the browser, a card hung on a pin: **TODAY**, each page under the page whose link led to it (`← "via"`, `typed`, `new tab`, `×N`), what you did on it on a grey thread, and the days before folded below. It updates as you browse.
+- **Expand to all**: History, all of it, in a tab, with the browser's own **List**, **Web** and **Page** views and their **Key**.
+- **Nothing at this address**: when an address leads nowhere, the pointer itself instead of Chrome's error page: the page it came from, a red yarn to the address, the source card falling, and **Copies left** (your copy, or the Wayback Machine's last). A page whose server answers 404 gets the same, laid over it, with a button to see the site's own page.
+- **Hover a link** and a card drops from it: *still there*, *moved*, *dangling* or *locked*, without opening it.
 - **Keep a copy**: a private archive of pages, saved while they are still there.
 - **Fading**: tabs you don't look at move into a grey "Fading" group, and can optionally be let go.
+- **Load a demo profile** (in the side panel's Settings): `persona/profile.json`, to try it with twelve years of history.
+
+The List, Web and Page views are the browser's own files, copied into `extension/views/` by `npm run extension` (Chrome doesn't allow scripts written inside an extension's pages, so each one's script becomes its own file).
 
 **Install**: open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and choose the `extension` folder. Everything stays in your browser; see `extension/about.html` for what it keeps.
 
