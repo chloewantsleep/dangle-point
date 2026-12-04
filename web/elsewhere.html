@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not kept in the demo</title>
+<!-- an address the demo has no picture of: say so, plainly, and offer the real one -->
+<style>
+html, body { margin: 0; min-height: 100%; background: #fff; color: #141414; font: 13px/1.5 Geneva, "Helvetica Neue", Arial, sans-serif; }
+body { display: grid; place-items: center; min-height: 100vh; padding: 24px; box-sizing: border-box; }
+.card { width: min(520px, 100%); padding: 22px 24px; border-radius: 5px; box-shadow: 0 0 0 1.2px #141414, 4px 4px 0 #9E9D97; }
+small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5C5C58; }
+h1 { margin: 6px 0 2px; font-size: 18px; font-weight: 700; }
+.u { color: #5C5C58; word-break: break-all; font-size: 12px; }
+p { margin: 14px 0 16px; color: #333; }
+a.out { display: inline-block; padding: 5px 11px; border-radius: 6px; color: #141414; text-decoration: none; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #141414; }
+a.out:hover { background: #F4CF47; }
+</style></head>
+<body><div class="card">
+  <small>Not kept in this demo</small>
+  <h1 id="t"></h1><div class="u" id="u"></div>
+  <p>The demo carries pictures of a few pages, so it works anywhere. This address is not one of them; on the real web it may still be there, or it may not.</p>
+  <a class="out" id="out" data-local target="_blank" rel="noopener">Try the real page ↗</a>
+</div>
+<script src="guest.js"></script>
+<script>
+const q = new URLSearchParams(location.search), u = q.get('u') || '';
+document.title = q.get('t') || u;
+document.getElementById('t').textContent = q.get('t') || u;
+document.getElementById('u').textContent = u;
+document.getElementById('out').href = u;
+</script></body></html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wayback Machine</title>
+<!-- a copy the Wayback Machine kept: a strip saying whose copy and from when, then the picture of the page as it was -->
+<style>
+html, body { margin: 0; background: #fff; color: #141414; font: 13px/1.5 Geneva, "Helvetica Neue", Arial, sans-serif; }
+.bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 10px 18px; background: #fff; border-bottom: 1.5px solid #141414; }
+.bar small { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5C5C58; }
+.bar span { color: #5C5C58; word-break: break-all; }
+.bar a { margin-left: auto; color: #141414; }
+img { display: block; width: min(1000px, 100%); margin: 18px auto 30px; box-shadow: 0 0 0 1.2px #141414, 4px 4px 0 #9E9D97; }
+.none { width: min(520px, 90%); margin: 60px auto; color: #5C5C58; }
+</style></head>
+<body><div class="bar"><small>Wayback Machine · kept copy</small><b id="when"></b><span id="u"></span><a id="out" data-local target="_blank" rel="noopener">the real copy ↗</a></div>
+<div id="body"></div>
+<script src="guest.js"></script>
+<script>
+const q = new URLSearchParams(location.search), u = q.get('u') || '', ts = q.get('ts') || '', shot = q.get('shot');
+const when = ts.length >= 8 ? new Date(Date.UTC(+ts.slice(0, 4), +ts.slice(4, 6) - 1, +ts.slice(6, 8))).toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+document.getElementById('when').textContent = when;
+document.getElementById('u').textContent = u;
+document.getElementById('out').href = 'https://web.archive.org/web/' + ts + '/' + u;
+document.title = 'Wayback Machine · ' + u.replace(/^https?:\/\//, '');
+const B = document.getElementById('body');
+if (shot) { const i = new Image(); i.src = '../' + shot; i.alt = 'The page as the Wayback Machine kept it'; B.append(i); }
+else B.innerHTML = '<p class="none">The demo has no picture of this copy. The Wayback Machine still has it: use the link above.</p>';
+</script></body></html>
