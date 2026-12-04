@@ -285,8 +285,8 @@ function markGone(t) {
   showGone(t, p, code);
 }
 // ---------- nothing at this address: Dangle Point's own page, over the site's 404 or the browser's error ----------
-// A thread drops in from the top and ends in an empty knot. Under it: the address, the link that pointed here,
-// and whatever is left of it (your copy, the Wayback Machine's last copy). "See the site's own page" lifts it.
+// An arrow from the page you came from reaches an address with nothing there. Under it: the link that pointed
+// here, and whatever is left of it (your copy, the Wayback Machine's last copy).
 const WHY = { 400: 'refused', 401: 'locked', 403: 'forbidden', 404: 'not found', 410: 'gone for good', 500: 'the server broke', 502: 'no answer behind the server', 503: 'unavailable' };
 function showGone(t, p, code, reason) {
   hideGone(t);
@@ -294,31 +294,28 @@ function showGone(t, p, code, reason) {
   const box = el('div', 'gone-in');
   // the scene, in two beats. POINT: an arrow leaves the page you came from and reaches for the address;
   // the page there dissolves. DANGLE: with nothing to hold, the end of the pointer drops and keeps swinging.
-  const fromName = p.from && !isStart(p.from.url) ? p.from.title : p.how === 'typed' ? 'the address bar' : p.from ? 'New Tab' : 'somewhere';
+  // where the pointer came from, named as plainly as possible (a search page, the page with the link, the address bar)
+  const fromName = p.from && !isStart(p.from.url) ? (p.from.title || hostPath(p.from.url))
+    : p.how === 'typed' ? 'the address bar'
+    : p.prev && !isStart(p.prev.url) ? (p.prev.title || hostPath(p.prev.url))
+    : 'a new tab';
   const scene = el('div', 'gp');
+  // the source is a pinned card; once its pointer has reached nothing, its line goes dashed, it loses its pin and falls
   const src = el('div', 'gp-src'); src.append(el('small', '', 'from'), el('span', '', short(fromName, 34)));
-  const arrow = el('div', 'gp-arrow'); arrow.append(el('i', 'gp-line'), el('i', 'gp-head'), el('em', 'gp-tag', 'point'));
-  const dst = el('div', 'gp-dst'); dst.append(el('span', 'gp-was', short(hostPath(p.url), 44)));
-  const hang = el('div', 'gp-hang'); const swing = el('div', 'gp-swing'); const sway = el('div', 'gp-sway');
-  sway.append(el('i', 'gp-thread'), el('i', 'gp-knot')); swing.append(sway); hang.append(swing, el('em', 'gp-tag', 'dangle'));
-  // what is left in the box once the page has gone: the status code (or, when no server answered, why)
-  dst.append(el('span', 'gp-code' + (code ? '' : ' words'), code ? String(code) : (reason || 'no server answers here')), hang);
-  scene.append(src, arrow, dst);
-  const h = el('h1', '', 'Nothing at this address.');
-  box.append(scene, h);
+  const sbox = el('div', 'gp-sbox'); sbox.append(src);
+  // the pointer: red yarn from the source to the address, sagging a little, as the List view draws a link followed
+  const arrow = el('div', 'gp-arrow');
+  arrow.innerHTML = '<svg class="gp-yarn" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 2 C 30 13, 70 13, 100 2"/></svg>';
+  // the address is a card. Pointed at, it turns into its status code (or, when no server answered, why) and its
+  // line goes dashed
+  const dst = el('div', 'gp-dst'), card = el('div', 'gp-card');
+  card.append(el('i', 'gp-pin'), el('span', 'gp-was', short(hostPath(p.url), 44)));
+  card.append(el('span', 'gp-code' + (code ? '' : ' words'), code ? String(code) : (reason || 'no server answers here')));
+  dst.append(card);
+  scene.append(sbox, arrow, dst);
+  box.append(scene);   // (no headline: the scene says it)
   const left = el('div', 'gone-left', 'Looking for what is left of it…');
   box.append(left);
-  const act = el('div', 'gone-act');
-  const btn = (label, cls, fn) => { const b = el('button', 'gb' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.addEventListener('click', fn); act.append(b); return b; };
-  // back to where the pointer came from: the tab's own history, or (from the new-tab page, which doesn't keep one) that page
-  const prev = (p.from && p.from.url) || (p.prev && p.prev.url) || START;
-  btn('Go back', 'primary', () => {
-    hideGone(t);
-    if (t.ready && safe(() => t.wv.canGoBack())) goBack();
-    else { takePending(t); t.histMove = true; navigateTo(t, prev); stick('went back', 'undo', .6); }
-  });
-  btn('See the site’s own page', 'quiet', () => { hideGone(t); stick('looked under the dangle', 'look', .4); });
-  box.append(act);
   g.append(box);
   viewsEl.append(g);
   g.classList.toggle('away', t.id !== activeId);
@@ -328,16 +325,18 @@ function showGone(t, p, code, reason) {
   host.goneInfo(p.url).then((r) => {
     if (t.goneEl !== g) return;
     left.textContent = '';
-    if (r.bookmark) left.append(el('p', '', 'Bookmarked ' + new Date(r.bookmark.saved).toLocaleDateString([], { month: 'long', year: 'numeric' }) + ', in ' + r.bookmark.folder + '.'));
     // before it was gone: the ways here that used to work
     if (r.past && r.past.length) {
       const sec = el('div', 'gone-past');
       const yrs = r.past.map(v => new Date(v.born).getFullYear());
-      sec.append(el('h2', '', 'Before it was gone'));
-      sec.append(el('p', 'gone-sum', 'You reached this page ' + r.past.length + (r.past.length === 1 ? ' time' : ' times') +
-        (Math.min(...yrs) !== Math.max(...yrs) ? ', from ' + Math.min(...yrs) + ' to ' + Math.max(...yrs) : ', in ' + yrs[0]) + '. The last time, it was still there.'));
-      const ul = el('ul', 'gone-trail');
-      r.past.slice(0, 6).forEach((v, n) => {
+      // one line, folded: click it to see every visit
+      const sum = el('button', 'gone-sum', 'You reached this page ' + r.past.length + (r.past.length === 1 ? ' time' : ' times') +
+        (Math.min(...yrs) !== Math.max(...yrs) ? ', from ' + Math.min(...yrs) + ' to ' + Math.max(...yrs) : ', in ' + yrs[0]) + '. The last time, it was still there.');
+      sum.type = 'button'; sum.setAttribute('aria-expanded', 'false');
+      sec.append(sum);
+      const ul = el('ul', 'gone-trail folded');
+      sum.addEventListener('click', () => { const open = ul.classList.toggle('folded') === false; sum.setAttribute('aria-expanded', String(open)); });
+      r.past.forEach((v) => {
         const li = el('li');
         li.append(el('time', '', new Date(v.born).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })));
         const d = el('div', 'gt');
@@ -349,20 +348,20 @@ function showGone(t, p, code, reason) {
         } else d.append(v.how === 'typed' ? 'typed the address' : 'opened it');
         li.append(d); ul.append(li);
       });
-      if (r.past.length > 6) ul.append(el('li', 'more', '+ ' + (r.past.length - 6) + ' earlier'));
       sec.append(ul);
       left.before(sec);
     }
+    // what is left: one quiet line of copies. Yours (kept on this computer) and the Wayback Machine's last (online)
     const rows = [];
-    if (r.kept && r.kept.at) rows.push(['You kept a copy · ' + new Date(r.kept.at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }), 'Open my copy', () => host.openKept(r.kept.id)]);
     const a = r.archive || {};
-    if (a.url) rows.push(['The Wayback Machine’s last copy · ' + waybackWhen(a.ts), 'Open the last copy', () => goHere(a.url, { label: 'opened the last copy of ' + short(hostPath(p.url), 16) })]);
+    if (r.kept && r.kept.at) rows.push(['your copy · ' + new Date(r.kept.at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }), 'Kept on this computer', () => host.openKept(r.kept.id)]);
+    if (a.url) rows.push(['Wayback Machine · ' + waybackWhen(a.ts).replace(/^(\w{3})\w*/, '$1'), 'The last copy the Wayback Machine saved', () => goHere(a.url, { label: 'opened the last copy of ' + short(hostPath(p.url), 16) })]);
     if (!rows.length) left.append(el('p', 'none', a.unsure ? 'Could not reach the Wayback Machine just now.' : 'Nobody kept a copy. It is gone.'));
-    rows.forEach(([text, label, fn]) => {
-      const row = el('div', 'gone-copy'); row.append(el('span', '', text));
-      const b = el('button', 'gb', label); b.type = 'button'; b.addEventListener('click', fn); row.append(b);
-      left.append(row);
-    });
+    else {
+      const line = el('p', 'gone-copies'); line.append(el('span', 'gc-l', 'Copies left'));
+      rows.forEach(([text, tip, fn]) => { const b = el('button', 'gc', text + ' ↗'); b.type = 'button'; b.title = tip; b.addEventListener('click', fn); line.append(b); });
+      left.append(line);
+    }
   });
 }
 const waybackWhen = (ts) => ts ? new Date(Date.UTC(+ts.slice(0, 4), +ts.slice(4, 6) - 1, +ts.slice(6, 8))).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) : '';
@@ -1260,26 +1259,35 @@ function renderHead() {
   const np = pages.filter(p => p.how === 'link').length;
   const hanging = history.filter(h => h.item && h.item.attached && !h.fallen).length;
   head.textContent = '';
+  void hanging; void nd; void np;
+  // the side panel is History's List, kept up to date as the visitor browses: one line under the title bar,
+  // Today on the left and a small "Expand to all" on the right, which grows it into the whole card
   const t = el('div', 'tr-title');
-  // expand: everything, laid out full size in the floating map (the chips fly into it); again to put it back
-  const ex = el('button', 'tr-x tr-ex');
-  ex.type = 'button'; ex.innerHTML = list ? COLLAPSE_SVG : EXPAND_SVG;
-  ex.title = list ? 'Put it back' : 'Expand: see everything full size';
-  ex.setAttribute('aria-label', ex.title);
-  ex.disabled = !history.length;
-  ex.addEventListener('click', () => { if (list) closeList(); else showMap(); setTimeout(renderHead, 50); });
-  // "Today": press it to redraw everything from scratch (the years before fold back up)
-  const today = el('button', 'tr-today', 'Today'); today.type = 'button'; today.title = 'Refresh everything';
-  today.addEventListener('click', refreshAll);
-  // Wall: every visit ever, as torn strips on a wall, every pointer a red thread; zoom in and out
-  const wallB = el('button', 'tr-today', 'Wall'); wallB.type = 'button'; wallB.title = 'Every visit and every pointer, on one wall';
-  wallB.addEventListener('click', openWall);
-  t.append(today, wallB, ex);
-  const c = el('div', 'tr-count');
-  c.append(el('span', '', history.length + ' things' + (hangOn ? ' · ' + hanging + ' hanging' : '')), el('span', '', np + ' pointers'));
-  if (nd) c.appendChild(el('span', 'dang', nd + ' dangling'));
-  head.append(t, c);
+  const b = el('button', 'tr-expand', 'Expand to all'); b.type = 'button'; b.title = 'All of History: List · Web · Page (H)';
+  b.addEventListener('click', () => openWall(false, treeEl.closest('.tr-win')));
+  t.append(el('b', 'tr-today-l', 'Today'), b);
+  head.append(t);
 }
+// the side panel's cards say what the List view's cards say: which link led there (or typed, or a new tab),
+// and how many times that page turns up across the years
+let seenN = null, seenNFor = null;
+function timesSeen(url) {
+  const k = (u) => String(u).split('#')[0].replace(/\/$/, '');
+  if (seenNFor !== prof) { seenNFor = prof; seenN = new Map(); (prof ? prof.pages : []).forEach(p => seenN.set(k(p.url), (seenN.get(k(p.url)) || 0) + 1)); }
+  return (seenN.get(k(url)) || 0) + pages.filter(p => k(p.url) === k(url)).length;
+}
+function howLine(p, otherTab, past) {
+  if (isStart(p.url)) return 'new tab';
+  const how = p.how === 'link' ? '← “' + short(p.via || 'a link', 22) + '”' + (otherTab ? ' · new tab' : '') : p.how === 'typed' ? 'typed' : hostPath(p.url);
+  if (p.status === 'gone') return how + ' · nothing at this address';
+  if (p.status === 'closed' && !past) return how + (p.faded ? ' · faded away' : ' · cut');
+  return how;
+}
+function countTag(url, n) { n = n ?? timesSeen(url); return n > 1 ? el('span', 'tn-n', '×' + n) : null; }
+// what the side panel has already shown, so only what is new comes in with a movement
+// (the panel is drawn afresh on every change: a movement already under way carries on where it was)
+const tnSeen = new Map(), evSeen = new WeakMap();
+const goOn = (node, cls, t0, ms) => { const dt = performance.now() - t0; if (dt < ms) { node.classList.add(cls); node.style.setProperty('--ago', -dt + 'ms'); } };
 function renderTree() {
   if (mode !== 2) return;
   const keep = treeEl.scrollTop;
@@ -1306,13 +1314,23 @@ function renderTree() {
   const at = activeTab(), here = at && at.page;
   const node = (p) => {
     const li = el('li', 'tn ' + p.status + (p === here ? ' here' : '') + (p.how === 'link' ? ' ptr' : ''));
+    li.dataset.pid = 's' + p.id;   // (the same id the History card gives this page: Open flies it there)
+    // a new page drops in on its yarn; one that has just turned out to point at nothing jolts
+    let seen = tnSeen.get(p.id);
+    if (!seen) tnSeen.set(p.id, seen = { st: p.status, t: performance.now(), drop: 0 });
+    else if (seen.st !== 'gone' && p.status === 'gone') seen.drop = performance.now();
+    seen.st = p.status;
+    goOn(li, 'tn-new', seen.t, 1600);
+    if (seen.drop) goOn(li, 'tn-drop', seen.drop, 1200);
     const box = el('div', 'tn-box');
     const dot = el('i'); dot.style.setProperty('--h', hueOf(isStart(p.url) ? 'start' : hostPath(p.url).split('/')[0]));
     const where = isStart(p.url) ? 'new tab' : hostPath(p.url);
     const how = p.how === 'link' && p.via ? '“' + short(p.via, 16) + '” · ' : p.how === 'typed' ? 'typed · ' : '';
     const sub = p.status === 'gone' ? how + 'nothing at this address' : p.status === 'closed' ? how + (p.faded ? 'faded away · ' : 'cut · ') + where : how + where;
-    const tt = el('div', 'tt'); tt.append(el('b', '', p.title), el('span', '', sub));
+    void sub;
+    const tt = el('div', 'tt'); tt.append(el('b', '', p.title), el('span', '', howLine(p, p.from && p.from.tab !== p.tab)));
     box.append(dot, tt);
+    const cn = countTag(p.url); if (cn) box.append(cn);
     box.title = p.url + '\n' + hms(p.born);
     const owner = tabs.find(t => t.page === p);
     if (owner) {
@@ -1339,6 +1357,8 @@ function renderTree() {
       shown.forEach(h => {
         const on = h.item && h.item.attached && !h.fallen;
         const row = el('li', 'ev' + (on ? '' : ' off') + (h.struck ? ' struck' : ''));
+        if (!evSeen.has(h)) evSeen.set(h, performance.now());
+        goOn(row, 'ev-new', evSeen.get(h), 950);
         const tag = el('span', 'ev-tag');
         const d = el('i'); d.style.setProperty('--h', HUE[h.icon] ?? 215);
         tag.append(d, el('span', '', h.label));
@@ -1362,7 +1382,9 @@ function renderTree() {
   renderHead();
   treeEl.scrollTop = keep;
   const cur = treeEl.querySelector('.tn.here > .tn-box');
-  if (cur) cur.scrollIntoView({ block: 'nearest' });
+  // bring the page being looked at into the panel's view (only the panel scrolls: scrollIntoView would also move the window)
+  if (cur) { const r = cur.getBoundingClientRect(), v = treeEl.getBoundingClientRect(), top = v.top + 90;
+    if (r.top < top) treeEl.scrollTop += r.top - top; else if (r.bottom > v.bottom - 12) treeEl.scrollTop += r.bottom - v.bottom + 12; }
 }
 
 // ---------- the years before: the profile's own trees, one day at a time ----------
@@ -1417,12 +1439,14 @@ function pastDay(ps) {
     if (par && ids.has(par)) { if (!kids.has(par)) kids.set(par, []); kids.get(par).push(p); } else roots.push(p);
   });
   const node = (p) => {
-    const li = el('li', 'tn ' + p.status + (p.how === 'link' ? ' ptr' : ''));
+    const li = el('li', 'tn ' + p.status + (p.how === 'link' ? ' ptr' : '')); li.dataset.pid = 'p' + p.id;
     const box = el('div', 'tn-box');
     const dot = el('i'); dot.style.setProperty('--h', hueOf(hostPath(p.url).split('/')[0]));
     const how = p.how === 'link' && p.via ? '“' + short(p.via, 16) + '” · ' : p.how === 'typed' ? 'typed · ' : '';
-    const tt = el('div', 'tt'); tt.append(el('b', '', p.title), el('span', '', p.status === 'gone' ? how + 'nothing at this address' + (p.code ? ' · ' + p.code : '') : how + clock(p.born)));
+    void how;
+    const tt = el('div', 'tt'); tt.append(el('b', '', p.title), el('span', '', howLine(p, false, true) + ' · ' + clock(p.born)));
     box.append(dot, tt); box.title = p.url;
+    const cn = countTag(p.url, (seenN && seenN.get(String(p.url).split('#')[0].replace(/\/$/, ''))) || timesSeen(p.url)); if (cn) box.append(cn);
     box.addEventListener('click', () => goHere(p.url, { label: 'went back to ' + short(p.title, 16) }));
     li.append(box);
     const evs = (profEvents.get(p.id) || []).filter(e => !/^(visited|looked at) /.test(e.label))   // the page box already says it was visited;
@@ -1489,7 +1513,40 @@ host.onMenu((what) => {
   else if (what === 'allBookmarks') openAllBookmarks();
 });
 
-function closePop() { if (popEl && popEl.classList.contains('wall-pop') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const w = popEl; w.style.pointerEvents = 'none'; w.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(' + Math.round(innerHeight * .45) + 'px) rotate(3deg)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' }).finished.then(() => w.remove(), () => w.remove()); popEl = null; } if (popEl) popEl.remove(); if (veil) veil.remove(); popEl = veil = null; document.querySelectorAll('.bmm-tie:not(.nudge-tie):not(.nudge-pin), .bmi-fallen').forEach(t => t.remove()); bmbar.querySelectorAll('.bmf.on').forEach(b => b.classList.remove('on')); }
+// History's side panel hangs from the History button like the profile card from its avatar: red yarn down to a
+// steel pin through the card's top edge, right under the button
+function hangSide(drop) {
+  document.querySelectorAll('.side-tie, .side-pin').forEach(n => n.remove());
+  const win = document.querySelector('.tr-win'); if (!win || mode !== 2) return;
+  const w = win.getBoundingClientRect(); if (w.width < 40) return;
+  const r = dpBtn.getBoundingClientRect(), bx = r.left + r.width / 2;
+  const x = Math.max(w.left + 24, Math.min(w.right - 18, bx)), y0 = r.bottom - 3, y1 = w.top + 10;
+  const NS = 'http://www.w3.org/2000/svg', tie = document.createElementNS(NS, 'svg'); tie.setAttribute('class', 'bmm-tie side-tie');
+  const x0 = Math.min(bx, x) - 30, tw = Math.abs(bx - x) + 60, h = Math.max(1, y1 - y0);
+  tie.setAttribute('width', tw); tie.setAttribute('height', h); Object.assign(tie.style, { width: tw + 'px', height: h + 'px', left: x0 + 'px', top: y0 + 'px' });
+  const ax = bx - x0, cx = x - x0;
+  // (a little slack in it: a filter on a dead-straight line has no width to work in, and draws nothing)
+  const d = `M ${ax.toFixed(1)} 0 C ${(ax + 3).toFixed(1)} ${(h * .55).toFixed(1)}, ${(cx + 3).toFixed(1)} ${(h * .45).toFixed(1)}, ${cx.toFixed(1)} ${h.toFixed(1)}`;
+  for (const c of ['yf', 'ys', 'yt']) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', c); tie.append(p); }
+  const pin = el('i', 'bmm-tie wall-pin side-pin'); pin.style.left = (x - 5) + 'px'; pin.style.top = (y1 - 5) + 'px';
+  document.body.append(tie, pin);
+  if (!drop || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // it drops onto the yarn, swings a little, and settles
+  win.style.transformOrigin = (x - w.left) + 'px 0';
+  tie.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], { duration: 160, easing: 'ease-in' });
+  pin.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: 140, fill: 'backwards' });
+  win.animate([
+    { transform: 'translateY(-60px) rotate(-2deg)', opacity: 0, easing: 'cubic-bezier(.5,0,.9,.6)' },
+    { transform: 'translateY(8px) rotate(1.2deg)', opacity: 1, offset: .5, easing: 'ease-in-out' },
+    { transform: 'translateY(-2px) rotate(-.5deg)', offset: .75 }, { transform: 'none' }], { duration: 900, delay: 120, fill: 'backwards' });
+}
+addEventListener('resize', () => hangSide());
+function closePop() { const sw = treeEl && treeEl.closest('.tr-win');
+  if (popEl && popEl.classList.contains('wall-pop') && sw && sw.style.visibility === 'hidden') {
+    const w = popEl; w.style.pointerEvents = 'none'; popEl = null;
+    if (!sideMorph(sw, w, true)) { w.remove(); sw.style.visibility = ''; document.querySelectorAll('.side-tie, .side-pin').forEach(n => n.style.visibility = ''); }
+  }
+  if (popEl && popEl.classList.contains('wall-pop') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const w = popEl; w.style.pointerEvents = 'none'; w.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(' + Math.round(innerHeight * .45) + 'px) rotate(3deg)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' }).finished.then(() => w.remove(), () => w.remove()); popEl = null; } if (popEl) popEl.remove(); if (veil) veil.remove(); popEl = veil = null; document.querySelectorAll('.bmm-tie:not(.nudge-tie):not(.nudge-pin):not(.side-tie):not(.side-pin), .bmi-fallen').forEach(t => t.remove()); bmbar.querySelectorAll('.bmf.on').forEach(b => b.classList.remove('on')); }
 function openPop(anchor, node, alignRight) {
   closePop();
   // a clear sheet over the pages, so a click anywhere (even inside a page) closes the menu
@@ -1883,11 +1940,8 @@ function openBrowsing(hash) {
   openGenerated(host.browsingPage(browsingNow()), 'looked at all my browsing', hash);
 }
 // ---------- asking to be looked at ----------
-// History only shows anything if someone opens it. So the button counts the links followed since it was last opened
-// (red, and it jumps when one of them led nowhere), and every so often a small card drops from it on a yarn and says
-// what the visitor just did: after the second link, then every third, and whenever a link turns out to point at nothing.
-let histSeenAt = Date.now(), lastNudgeN = 0, nudgeEl = null, nudgeTimer = 0;
-const nudgedGone = new Set();
+// The History button counts the links followed since History was last opened (red when one of them led nowhere).
+let histSeenAt = Date.now(), lastNudgeN = 0, nudgeEl = null;
 function sinceSeen() {
   const ps = pages.filter(p => p.how === 'link' && p.born > histSeenAt && !isStart(p.url));
   return { n: ps.length, gone: ps.filter(p => p.status === 'gone') };
@@ -1900,60 +1954,9 @@ function updateBadge() {
   if (b.textContent !== String(n)) { b.textContent = n; b.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
   b.classList.toggle('dang', gone.length > 0);
 }
-function nudgeCheck() {
-  updateBadge();
-  if (wallOut || nudgeEl) return;
-  const { n, gone } = sinceSeen();
-  const fresh = gone.filter(p => !nudgedGone.has(p.id));
-  if (fresh.length) { gone.forEach(p => nudgedGone.add(p.id)); clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => showNudge(true), 1400); return; }
-  if (n >= (lastNudgeN ? lastNudgeN + 3 : 2)) { lastNudgeN = n; clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => showNudge(false), 1400); }
-}
-function showNudge(dangled) {
-  if (nudgeEl || wallOut) return;
-  const { n, gone } = sinceSeen(), g = gone.length;
-  if (!n) return;
-  const c = el('div', 'nudge'); c.setAttribute('role', 'button'); c.tabIndex = 0;
-  const x = el('button', 'nudge-x'); x.type = 'button'; x.innerHTML = XSVG; x.title = 'Not now';
-  const word = (k) => k === 1 ? 'link' : 'links';
-  if (dangled) {
-    c.append(el('b', '', 'That link points at nothing.'),
-      el('p', '', 'The page is gone, but the pointer still hangs there' + (n > 1 ? ', with the ' + (n - 1) + ' other ' + word(n - 1) + ' you followed.' : '.')));
-  } else {
-    c.append(el('b', '', 'You just followed ' + n + ' ' + word(n) + '.'),
-      el('p', '', g ? g + ' of them already point' + (g === 1 ? 's' : '') + ' at nothing.' : 'Each one is a pointer. Some of them will dangle.'));
-  }
-  c.append(el('span', 'nudge-go', 'See where they went →'), x);
-  titlebar(c, 'Dangle Point', () => closeNudge());
-  document.body.append(c);
-  const r = dpBtn.getBoundingClientRect(), bx = r.left + r.width / 2, PIN = 64;   // pinned clear of its ×
-  const y = bmbar.getBoundingClientRect().bottom + 18;
-  c.style.top = y + 'px'; c.style.left = Math.max(8, Math.min(innerWidth - c.offsetWidth - 8, bx - c.offsetWidth + PIN)) + 'px';
-  const tie = yarn(y - r.bottom + 8, 'bmm-tie nudge-tie', 5, 1.4); tie.style.left = (bx - 30) + 'px'; tie.style.top = (r.bottom - 3) + 'px';
-  const pin = el('i', 'bmm-tie wall-pin nudge-pin'); pin.style.left = (bx - 5) + 'px'; pin.style.top = (y + 5) + 'px';
-  document.body.append(tie, pin);
-  nudgeEl = { c, tie, pin };
-  const calmN = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!calmN) {
-    c.style.transformOrigin = (bx - parseFloat(c.style.left)) + 'px 10px';
-    tie.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 140, easing: 'ease-in' });
-    pin.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100, delay: 130, fill: 'backwards' });
-    c.animate([
-      { transform: 'translateY(-36px) rotate(5deg)', opacity: 0, easing: 'cubic-bezier(.5,0,.9,.6)' },
-      { transform: 'translateY(4px) rotate(-3.5deg)', opacity: 1, offset: .45, easing: 'ease-in-out' },
-      { transform: 'rotate(2deg)', offset: .68, easing: 'ease-in-out' },
-      { transform: 'rotate(-.8deg)', offset: .86, easing: 'ease-in-out' },
-      { transform: 'rotate(0deg)' }], { duration: 1000, delay: 100, fill: 'backwards' });
-  }
-  // it goes back up by itself after a while (not while it is being looked at)
-  let t = setTimeout(() => closeNudge(), 8000);
-  c.addEventListener('mouseenter', () => clearTimeout(t));
-  c.addEventListener('mouseleave', () => { clearTimeout(t); t = setTimeout(() => closeNudge(), 3000); });
-  const go = () => { closeNudge(true); openWall(); };
-  c.addEventListener('click', go);
-  c.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-  x.addEventListener('click', (e) => { e.stopPropagation(); closeNudge(); });
-  stick('was asked to look at history', 'look', .4);
-}
+// (the card that used to drop from History after a few links, "You just followed N links", is gone: the side panel
+// already shows every link as it happens; only the count on the button is left)
+function nudgeCheck() { updateBadge(); }
 function closeNudge(now) {
   if (!nudgeEl) return;
   const { c, tie, pin } = nudgeEl; nudgeEl = null;
@@ -1972,7 +1975,64 @@ function showMap() { if (hangOn) { if (!list) openList(); } else openWall(); }
 // the yarn's end to the floor, overshoots a little, and settles. The yarn stays, holding it up, while it is open.
 // History (List · Web · Page) is one big paper card floating over the window, hung from the History button on a
 // short red yarn through a steel pin. It drops onto the yarn, swings a little, and settles; closing, it falls off.
-function hangWall(fr, top) {
+// Open: the side panel's card lifts off its pin and grows into the whole History card (and shrinks back into it on close).
+// A copy of the side card does the moving; the real panel waits, hidden, until History goes away.
+function sideOn() { const w = treeEl && treeEl.closest('.tr-win'); return w && document.body.classList.contains('m2') && w.getBoundingClientRect().width > 60 ? w : null; }
+function sideMorph(src, fr, back, done) {
+  if (!src || !sideOn() || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  const a = src.getBoundingClientRect();
+  const b = { left: parseFloat(fr.style.left), top: parseFloat(fr.style.top), width: parseFloat(fr.style.width), height: parseFloat(fr.style.height) };
+  const g = src.cloneNode(true); g.classList.add('side-ghost'); g.style.visibility = 'visible';   // (ids kept so #tree's styles still apply; the copy comes later in the page, so lookups still find the real one)
+  const small = { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' };
+  const big = { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' };
+  Object.assign(g.style, back ? big : small);
+  document.body.append(g);
+  src.style.visibility = 'hidden';
+  document.querySelectorAll('.side-tie, .side-pin').forEach(n => n.style.visibility = 'hidden');
+  const body = [...g.children].filter(n => !n.classList.contains('titlebar'));
+  const ease = 'cubic-bezier(.65,0,.25,1)', ms = 620;
+  if (!back) {
+    // unpinned: a small lift, then it grows across the window with the list still on it (never a blank card);
+    // the whole card loads underneath meanwhile, and once both are ready the visitor's own cards fly to their places on it
+    fr.style.opacity = '0';
+    const m = fr._morph = { g, grown: false, cards: null };
+    g.animate([{ ...small, transform: 'none' }, { ...small, transform: 'translate(-6px,-10px) rotate(-1.2deg)', offset: .18 }, { ...big, transform: 'none' }], { duration: ms, easing: ease, fill: 'forwards' })
+      .finished.then(() => { m.grown = true; done && done(); landWall(fr); });
+    setTimeout(() => { if (fr._morph === m && !m.cards) { m.cards = []; landWall(fr); } }, 1800);   // (the card never said where: just cross over)
+  } else {
+    body.forEach(n => n.animate([{ opacity: 0 }, { opacity: 0, offset: .55 }, { opacity: 1 }], { duration: ms, fill: 'forwards' }));
+    fr.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.then(() => fr.remove(), () => fr.remove());
+    g.animate([{ ...big }, { ...small }], { duration: ms, easing: ease, fill: 'forwards' })
+      .finished.then(() => { src.style.visibility = ''; g.remove(); hangSide(true); done && done(); });
+  }
+  return true;
+}
+function landWall(fr) {
+  const m = fr._morph; if (!m || !m.grown || !m.cards) return;
+  fr._morph = null;
+  const fb = fr.getBoundingClientRect(), fly = [];
+  m.cards.forEach(c => {
+    const li = m.g.querySelector('li.tn[data-pid="' + c.id + '"]'), box = li && li.querySelector(':scope > .tn-box');
+    if (!box) return;
+    const r = box.getBoundingClientRect(); if (r.height < 5 || r.bottom < fb.top || r.top > fb.bottom) return;
+    const f = el('li', 'tn-fly ' + li.className.replace(/\b(tn-new|tn-drop)\b/g, '')); f.append(box.cloneNode(true));
+    document.body.append(f);
+    box.style.visibility = 'hidden';
+    fly.push([f, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' },
+      { left: fb.left + c.x + 'px', top: fb.top + c.y + 'px', width: c.w + 'px', height: c.h + 'px' }]);
+  });
+  // the list fades into the whole card, while its cards are carried across to the same pages there
+  m.g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).finished.then(() => m.g.remove());
+  fr.style.opacity = '';   // (already drawn underneath, at full strength: the list lifts off it, nothing shows through)
+  fly.forEach(([f, a, b], i) => {
+    Object.assign(f.style, a);
+    f.animate([{ ...a, transform: 'none' }, { ...a, transform: 'translateY(-4px) rotate(-1deg)', offset: .15 }, { ...b, transform: 'none' }],
+      { duration: 720, delay: i * 70, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' })
+      .finished.then(() => f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).finished)
+      .then(() => f.remove(), () => f.remove());
+  });
+}
+function hangWall(fr, top, still) {
   const r = dpBtn.getBoundingClientRect(), x = r.left + r.width / 2, L = parseFloat(fr.style.left) || 0;
   const tie = yarn(top - r.bottom + 8, 'bmm-tie wall-tie', 3, 1.6);   // (not dead straight: a filter on a zero-width line draws nothing)
   tie.style.left = (x - 30) + 'px'; tie.style.top = (r.bottom - 3) + 'px';
@@ -1981,6 +2041,7 @@ function hangWall(fr, top) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   tie.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 140, easing: 'ease-in' });
   pin.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: 120, fill: 'backwards' });
+  if (still) return;   // (it grew out of the side panel: it is already in place, only the yarn and pin arrive)
   fr.style.transformOrigin = (x - L) + 'px 0';
   fr.animate([
     { transform: 'translateY(-70px) rotate(-2.2deg)', opacity: 0, easing: 'cubic-bezier(.5,0,.9,.6)' },
@@ -1989,62 +2050,28 @@ function hangWall(fr, top) {
     { transform: 'translateY(0) rotate(.2deg)', offset: .9 },
     { transform: 'none' }], { duration: 900, delay: 90, fill: 'backwards' });
 }
-// History lives docked at the right edge of the window, the card pulled most of the way out of sight with a strip of
-// it still showing. Clicking the strip (or the History button, or H) slides the whole card out; closing slides it back.
-// The card stays loaded the whole time, so each of List · Web · Page keeps its place; while docked it catches up with
-// what has been browsed since.
-const WALL_PEEK = 200, WALL_SIDE = 28;
-let wallHover = false, wallEl = null, wallGrab = null, wallVeil = null, wallOut = false, wallView = 'list', wallSig = '';
+function toggleWall() { if (popEl && popEl.classList.contains('wall-pop')) closePop(); else openWall(); }
+// where each of List · Web · Page was left, while History is open (a fresh start each time it is opened)
 let wallMem = {};
-const wallSigNow = () => pages.length + ':' + history.length + ':' + pages.map(p => p.status || '').join('');
-function wallSrc() { return wallView === 'web' ? 'wall.html' : 'wall.trails-version.html?you=1'; }
-function wallLoad() {
-  wallSig = wallSigNow();
-  if (wallView === 'page') { const fr = wallEl; host.browsingPage(browsingNow()).then(u => { if (u && wallEl === fr) fr.src = u; }); }
-  else wallEl.src = wallSrc();
-}
-function wallPlace() {
-  if (!wallEl) return;
-  const top = bmbar.getBoundingClientRect().bottom + 30, w = innerWidth - 2 * WALL_SIDE, h = innerHeight - top - 24;
-  Object.assign(wallEl.style, { top: top + 'px', left: WALL_SIDE + 'px', width: w + 'px', height: h + 'px',
-    transform: wallOut ? 'none' : 'translateX(' + (innerWidth - WALL_SIDE - WALL_PEEK - (wallHover ? 28 : 0)) + 'px)' });
-  Object.assign(wallGrab.style, { top: top + 'px', left: (innerWidth - WALL_PEEK) + 'px', width: WALL_PEEK + 'px', height: h + 'px', display: wallOut ? 'none' : '' });
-}
-function dockWall() {
-  if (wallEl) return;
-  wallEl = document.createElement('iframe'); wallEl.className = 'wall-pop wall-dock'; wallEl.tabIndex = -1;
-  wallGrab = el('div', 'wall-grab'); wallGrab.title = 'History (H)';
-  wallGrab.addEventListener('click', () => { wallHover = false; openWall(); });
-  // a pointer over the strip pulls it out a little further, to say it comes out
-  wallGrab.addEventListener('mouseenter', () => { wallHover = true; wallPlace(); });
-  wallGrab.addEventListener('mouseleave', () => { wallHover = false; wallPlace(); });
-  document.body.append(wallEl, wallGrab);
-  wallPlace(); wallLoad();
-  addEventListener('resize', wallPlace);
-  // docked, it keeps up quietly with the browsing (never while someone is looking at it)
-  setInterval(() => { if (!wallOut && wallSigNow() !== wallSig) wallLoad(); }, 4000);
-}
-function toggleWall() { if (wallOut) closeWall(); else openWall(); }
-function openWall(web) {
+function openWall(web, from) {
+  // every way in (Expand to all, the History button, H, the home page's History) opens it the same way: grown out of
+  // the side panel, when the side panel is there to grow from
+  if (from === undefined) from = sideOn();
   closePop();
   closeNudge(true);
-  dockWall();
   histSeenAt = Date.now(); lastNudgeN = 0; updateBadge();
-  if (web && wallView !== 'web') { wallView = 'web'; wallLoad(); }
-  else if (wallSigNow() !== wallSig) wallLoad();
-  wallOut = true; wallEl.classList.add('out'); wallPlace();
-  dpBtn.setAttribute('aria-pressed', 'true');
-  // a click outside the card slides it back
-  wallVeil = el('div', 'veil'); wallVeil.addEventListener('mousedown', closeWall); document.body.append(wallVeil);
-  try { wallEl.contentWindow.focus(); } catch (e) {}   // so H and Esc reach it
+  wallMem = {};
+  const top = bmbar.getBoundingClientRect().bottom + 30, side = 28;
+  const fr = document.createElement('iframe'); fr.className = 'wall-pop';
+  fr.style.top = top + 'px'; fr.style.left = side + 'px'; fr.style.width = (innerWidth - 2 * side) + 'px'; fr.style.height = (innerHeight - top - 24) + 'px';
+  // no veil to look through: the window stays as it is; a click outside the card puts it away
+  veil = el('div', 'veil'); veil.addEventListener('mousedown', closePop); document.body.append(veil);
+  fr.src = web ? 'wall.html' : 'wall.trails-version.html?you=1' + (from ? '&side=1' : '');
+  popEl = fr; document.body.append(fr);
+  if (!sideMorph(from, fr, false, () => hangWall(fr, top, true))) hangWall(fr, top);
+  else if (web && fr._morph) fr._morph.cards = [];   // (the Web view has no trail for the cards to land on: just cross over)
+  fr.addEventListener('load', () => { try { fr.contentWindow.focus(); } catch (e) {} });   // so H and Esc reach it
   stick('looked at history', 'look', .6);
-}
-function closeWall() {
-  if (!wallOut) return;
-  wallOut = false; wallEl.classList.remove('out'); wallPlace();
-  dpBtn.setAttribute('aria-pressed', 'false');
-  if (wallVeil) wallVeil.remove(); wallVeil = null;
-  try { wallEl.blur(); window.focus(); } catch (e) {}
 }
 function wallVisits() {
   // the things done on each page (not the visit itself: the page's strip already says that)
@@ -2058,16 +2085,17 @@ function wallVisits() {
 }
 addEventListener('message', (e) => {
   const m = e.data;
-  if (!m || !wallEl || e.source !== wallEl.contentWindow) return;
-  if (m.dp === 'wall-ready') wallEl.contentWindow.postMessage({ dp: 'wall-data', visits: wallVisits(), back: wallMem[m.view] || null }, '*');
+  if (!m || !popEl || !popEl.classList.contains('wall-pop') || e.source !== popEl.contentWindow) return;
+  if (m.dp === 'wall-ready') popEl.contentWindow.postMessage({ dp: 'wall-data', visits: wallVisits(), back: wallMem[m.view] || null }, '*');
   else if (m.dp === 'wall-state' && m.view) wallMem[m.view] = m.state;
-  else if (m.dp === 'page-ready') wallEl.contentWindow.postMessage({ dp: 'page-back', back: wallMem.page || null }, '*');
-  else if (m.dp === 'wall-close') closeWall();
+  else if (m.dp === 'page-ready') popEl.contentWindow.postMessage({ dp: 'page-back', back: wallMem.page || null }, '*');
+  else if (m.dp === 'wall-close') closePop();
+  else if (m.dp === 'wall-you') { if (popEl._morph) { popEl._morph.cards = m.cards || []; landWall(popEl); } }
   // List · Web · Page are three ways of looking at the same thing, all in this one frame
-  else if (m.dp === 'wall-history') { wallView = 'page'; wallLoad(); }
-  else if (m.dp === 'wall-list') { wallView = 'list'; wallEl.src = 'wall.trails-version.html'; }
-  else if (m.dp === 'wall-web') { wallView = 'web'; wallLoad(); }
-  else if (m.dp === 'wall-open' && m.url) { closeWall(); goHere(m.url, { label: 'went back to ' + short(m.title || hostPath(m.url), 14) + ' from the wall' }); }
+  else if (m.dp === 'wall-history') { const fr = popEl; host.browsingPage(browsingNow()).then(u => { if (u && popEl === fr) fr.src = u; }); }
+  else if (m.dp === 'wall-list') popEl.src = 'wall.trails-version.html';
+  else if (m.dp === 'wall-web') popEl.src = 'wall.html';
+  else if (m.dp === 'wall-open' && m.url) { closePop(); goHere(m.url, { label: 'went back to ' + short(m.title || hostPath(m.url), 14) + ' from the wall' }); }
 });
 
 // All Bookmarks opens over the page like a folder does: the page behind blurs, and every folder's yarn hangs
@@ -2121,7 +2149,7 @@ addEventListener('keydown', (e) => {
   else if (mod && k === 'z' && document.activeElement !== addr) { e.preventDefault(); cmdUndo(); }
   else if (mod && k === 'y') { e.preventDefault(); openBrowsing('#history'); }
   else if (k === 'h' && !mod && !e.altKey && document.activeElement !== addr) { e.preventDefault(); toggleWall(); }
-  else if (k === 'escape') { if (wallOut) closeWall(); else if (popEl) closePop(); else if (cmOpen) hideMenu();  else if (document.activeElement === addr) addr.blur(); else if (list) closeList(); else if (pmap) closePointers(); }
+  else if (k === 'escape') { if (popEl) closePop(); else if (cmOpen) hideMenu();  else if (document.activeElement === addr) addr.blur(); else if (list) closeList(); else if (pmap) closePointers(); }
 });
 
 // ---------- simulation and drawing ----------
@@ -2309,7 +2337,6 @@ function resetAll() {
   hideMenu();
   list = null;
   closePointers();
-  closeWall(); wallMem = {}; wallView = 'list';
   items.length = 0; history = []; pages = []; flights.length = 0;
   tabs.forEach(t => { if (t.wv.parentNode) t.wv.parentNode.removeChild(t.wv); });
   tabs = []; activeId = null;
@@ -2332,8 +2359,9 @@ function titlebar(win, title, onClose) {
 }
 
 // ---------- start ----------
+mode = 2; document.body.classList.add('m2');   // History's List lives in the side panel, always
+setTimeout(() => hangSide(true), 400);
 openDefaultTabs();
-dockWall();
 stick('opened the browser', 'open', 1);
 requestAnimationFrame(step);
 })();

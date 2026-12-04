@@ -89,10 +89,14 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) { .dp-n.dang { animation: none; } }
 
 /* Mode 2: the tabs stay, and the pointer tree opens on the right. Each page hangs from the page whose link pointed to it. */
-#tree { flex: none; width: 0; overflow: hidden auto; padding: 0; background: var(--omni); border-left: 0 solid var(--line);
-  transition: width .32s cubic-bezier(.3,.7,.2,1), padding .32s cubic-bezier(.3,.7,.2,1); }
-body.m2 #tree { width: 320px; padding: 0 12px 16px 10px; border-left-width: 1px; }
-#tree > * { min-width: 290px; }
+/* the side panel is a card hung from the History button (see hangSide), on the paper beside the page; as wide as the
+   window can spare: narrower on a small window, gone on a very small one (History stays on H) */
+#side { flex: none; width: 0; position: relative; overflow: hidden; transition: width .32s cubic-bezier(.3,.7,.2,1); }
+body.m2 #side { width: clamp(250px, 25vw, 370px); }
+@media (max-width: 720px) { body.m2 #side { width: 0; } }
+.tr-win { position: absolute; left: 10px; right: 16px; top: 22px; bottom: 18px; display: flex; flex-direction: column; padding-top: 21px; background: var(--active); }
+#tree { flex: 1; min-height: 0; overflow: hidden auto; padding: 0 12px 16px 10px; background: var(--active); }
+#tree > * { min-width: 0; }
 /* a thin scrollbar of its own, so it doesn't eat into the boxes */
 #tree { scrollbar-width: thin; scrollbar-gutter: stable; }
 #tree::-webkit-scrollbar { width: 6px; }
@@ -255,11 +259,6 @@ iframe.wall-pop { position: fixed; left: 0; width: 100%; border: 0; z-index: 90;
   background: radial-gradient(circle at 35% 30%, #FFFFFF 0, #C9CDD2 45%, #7E848B 85%, #5C6168 100%); box-shadow: 1.5px 2.5px 2px rgba(0,0,0,.35); }
 .tab.tab-fall { position: fixed; z-index: 96; margin: 0; pointer-events: none; box-shadow: 0 10px 20px -10px rgba(0,0,0,.4); }
 @media (prefers-color-scheme: dark) { iframe.wall-pop { background: #1A1B1E; } }
-/* History docked at the right edge: most of the card out of sight, a strip still showing; out, it covers the window */
-iframe.wall-dock { transition: transform .55s cubic-bezier(.2,.8,.2,1), box-shadow .3s; }
-iframe.wall-dock:not(.out) { pointer-events: none; }
-.wall-grab { position: fixed; z-index: 92; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { iframe.wall-dock { transition: none; } }
 iframe.bmall-pop { position: fixed; left: 0; width: 100%; border: 0; z-index: 90; background: transparent; color-scheme: normal; }
 /* while a bookmark folder is open, the page behind it goes out of focus */
 .veil.blur { top: var(--veil-top, 0px); backdrop-filter: blur(9px) saturate(.85); -webkit-backdrop-filter: blur(9px) saturate(.85);
@@ -439,9 +438,9 @@ iframe.bmall-pop { position: fixed; left: 0; width: 100%; border: 0; z-index: 90
 .py-y { position: absolute; left: 3px; bottom: -14px; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* nothing at this address */
-.gone { position: absolute; inset: 0; z-index: 5; overflow: auto; background: var(--page); display: flex; justify-content: center; }
+div.gone { position: absolute; inset: 0; z-index: 5; overflow: auto; background: var(--page); display: flex; justify-content: center; }
 /* a tab in the background keeps its page laid out (only unseen), so the animation doesn't start over when you come back */
-.gone.away { visibility: hidden; }
+div.gone.away { visibility: hidden; }
 .gone-in { width: min(620px, calc(100% - 48px)); padding: 0 0 48px; }
 .gone-thread { display: block; width: 40px; height: 150px; margin: 0 0 10px -9px; overflow: visible; }
 .gone-thread path { stroke: var(--gone); stroke-width: 2; fill: none; stroke-dasharray: 112; stroke-dashoffset: 112; animation: gthread .7s cubic-bezier(.3,.7,.2,1) forwards; }
@@ -459,6 +458,10 @@ iframe.bmall-pop { position: fixed; left: 0; width: 100%; border: 0; z-index: 90
 .gone-left { margin-top: 22px; padding-top: 16px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 14px; }
 .gone-left p { margin: 0 0 8px; }
 .gone-left .none { color: var(--gone); }
+.gone-copies { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 6px 0 0 !important; }
+.gone-copies .gc-l { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.gone-copies .gc { border: 0; padding: 0; background: none; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gone-copies .gc:hover { color: var(--gone); }
 .gone-copy { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; margin: 8px 0 0; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
 .gone-act { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .gb { height: 34px; padding: 0 16px; border: 1px solid var(--line); border-radius: 17px; background: transparent; color: var(--accent); font: 500 13px var(--f-ui); cursor: pointer; white-space: nowrap; }
@@ -480,7 +483,7 @@ iframe.bmall-pop { position: fixed; left: 0; width: 100%; border: 0; z-index: 90
 .gone-trail li.more::before { display: none; }
 
 /* the scene: point, then dangle */
-.gp { --t: 1; display: flex; align-items: flex-start; gap: 0; margin: 40px 0 150px; }
+.gp { --t: 1; display: flex; align-items: flex-start; gap: 0; margin: 40px 0 0; }
 .gp-src { flex: none; max-width: 38%; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1.5px solid var(--accent); border-radius: 10px; background: var(--active);
   animation: gp-in .4s both; }
 .gp-src small { font: 500 11px ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
@@ -518,9 +521,9 @@ iframe.bmall-pop { position: fixed; left: 0; width: 100%; border: 0; z-index: 90
 @keyframes gp-swing { 0% { transform: rotate(16deg); } 22% { transform: rotate(-11deg); } 44% { transform: rotate(7deg); } 64% { transform: rotate(-4deg); } 82% { transform: rotate(2deg); } 100% { transform: rotate(0); } }
 @keyframes gp-sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
 @media (prefers-reduced-motion: reduce) { .gp *, .gp *::before, .gp *::after, .gp-dst::before, .gp-dst::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } }
-.gone .gone-code { animation: gp-in .5s 2.1s both; }
-.gone h1 { animation: gp-in .5s 2.3s both; }
-.gone-past, .gone-left, .gone-act { animation: gp-in .5s 2.5s both; }
+.gone .gone-code { animation: gp-in .5s 1.5s both; }
+.gone h1 { animation: gp-in .5s 1.7s both; }
+.gone-past, .gone-left, .gone-act { animation: gp-in .5s 1.9s both; }
 
 .gp-dst { height: 78px; }
 .gp-was, .gp-code { grid-area: 1 / 1; }
@@ -574,14 +577,12 @@ iframe.bmall-pop { position: fixed; left: 0; width: 100%; border: 0; z-index: 90
 :root {
   --strip: #EFEEE8; --idle: #E7E6DF; --active: #FFFFFF; --omni: #FFFFFF; --page: #FFFFFF;
   --ink: #141414; --muted: #5C5C58; --line: #141414; --hover: #FBEAA0; --accent: #141414; --on-accent: #FFFFFF; --gone: #D23A2C;
-  --mustard: #F4CF47; --paper-grid: #EFEEE8; --grid-line: #CFCEC7; --win-sh: 6px 6px 0 #9E9D97;
+  --mustard: #F4CF47; --paper-grid: #FFFFFF; --grid-line: #CFCEC7; --win-sh: 6px 6px 0 #9E9D97;
   --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; color-scheme: light;
   --paper-sh: 0 0 0 1.5px #141414, 4px 4px 0 #9E9D97;
 }
 body { font-family: var(--f-ui); }
-.grid-paper, .tabbar { background-color: var(--paper-grid);
-  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 28px 28px; background-position: -1px -1px; }
+.tabbar { background: var(--paper-grid); }   /* plain paper, no grid */
 /* the menu bar */
 .menubar { flex: none; display: flex; align-items: center; gap: 20px; height: 24px; padding: 0 12px; background: var(--mustard); border-bottom: 1.5px solid #141414; font: 12.5px var(--f-ui); color: #141414; }
 .menubar b { display: flex; align-items: center; gap: 7px; font-weight: 700; }
@@ -652,6 +653,171 @@ body { font-family: var(--f-ui); }
 .bmi.dead .bmi-dot { box-shadow: none; }
 /* a page that led nowhere: same as ever, in the new lines */
 .veil.blur { backdrop-filter: blur(3px) saturate(.9); -webkit-backdrop-filter: blur(3px) saturate(.9); background: rgba(239,238,232,.35); }
+/* History's side panel, drawn like the List view: plain white cards, outlined, hard shadow; red yarn between them */
+#side { background: var(--paper-grid); }   /* no line between the page and the panel */
+.tr-win { background: #FFFFFF; box-shadow: 0 0 0 1.5px #141414, var(--win-sh); }
+#tree { background: #FFFFFF; }
+.side-tie, .side-pin { z-index: 86 !important; }
+.tr-title b { display: none; }   /* the title bar already says History */
+.tr-title { gap: 10px; align-items: center; justify-content: flex-end; }
+/* one line under the title bar: Today on the left, a small Expand to all on the right */
+#tree .tr-head { padding: 10px 2px 8px; margin-bottom: 10px; border-bottom: 1px solid #141414; }
+#tree .tr-title { justify-content: space-between; min-height: 0; }
+#tree .tr-title b.tr-today-l { display: block; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }   /* the same as BEFORE YOU */
+.tr-expand { flex: none; height: 20px; padding: 0 8px; border: 1.5px solid #141414; border-radius: 0; background: var(--mustard); color: #141414;
+  font: 11px/1 Geneva, "Helvetica Neue", Arial, sans-serif; white-space: nowrap; box-shadow: 2px 2px 0 #141414; cursor: pointer; }
+.tr-expand:hover { background: #FFFFFF; }
+.tn-fly { position: fixed; z-index: 93; margin: 0; list-style: none; pointer-events: none; }
+.tn-fly > .tn-box { height: 100%; max-width: none; box-sizing: border-box; padding: 0 10px; gap: 8px; }
+.tn-fly > .tn-box > i, .tn-fly > .tn-box .cut { display: none; }
+.tr-win.side-ghost { position: fixed; right: auto; bottom: auto; z-index: 92; overflow: hidden; pointer-events: none; }
+.tr-head { padding-top: 10px; }
+/* the same cards as the List view: no colour dots; which link led there, and ×N on the right */
+#tree .tn-box > i, #tree .ev-tag i { display: none; }
+#tree .tn-box { padding: 0 10px; gap: 8px; }
+.tn-n { flex: none; align-self: flex-start; margin-top: 6px; font: 10.5px Geneva, "Helvetica Neue", Arial, sans-serif; color: #6B6B70; font-variant-numeric: tabular-nums; }
+.tn-kids > li > .tn-box::before { display: none; }
+#tree .ev { grid-template-columns: minmax(0, 1fr); height: 22px; }
+#tree .ev-t { display: none; }
+#tree .evs { margin-left: 18px; padding-left: 8px !important; border-left: 1px solid #9E9D97; }
+#tree .ev-tag { height: 17px; padding: 0 6px; border: 1px solid #141414; background: #FFFFFF; box-shadow: 1.5px 1.5px 0 #9E9D97; font: 10.5px Geneva, "Helvetica Neue", Arial, sans-serif; color: #141414; }
+#tree .ev.off .ev-tag { border-style: dashed; box-shadow: none; color: #6B6B70; }
+.titlebar span { z-index: 1; }
+.tr-head { background: #FFFFFF; padding: 14px 4px 12px; border-bottom: 1px solid #141414; margin-bottom: 12px; }
+.tr-title b { font: 400 20px/1 Geneva, "Helvetica Neue", Arial, sans-serif; letter-spacing: 0; text-transform: none; color: #141414; }
+.tr-open { height: 24px; padding: 0 10px; border: 1.5px solid #141414; border-radius: 0; background: var(--mustard); color: #141414; font: 12px Geneva, "Helvetica Neue", Arial, sans-serif; box-shadow: 2px 2px 0 #141414; cursor: pointer; }
+.tr-open:hover { background: #FFFFFF; }
+.tr-count { font-family: Geneva, "Helvetica Neue", Arial, sans-serif; color: #141414; }
+.tr-count span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; background: #2E9A63; }
+.tr-count .dp2::before { background: #C98A1B; }
+.tr-count .dang { color: #141414; }
+.tr-count .dang::before { background: #A8182C; }
+.tn-box { border: 0; border-radius: 0; background: #FFFFFF; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #9E9D97; font-family: Geneva, "Helvetica Neue", Arial, sans-serif; }
+.tn-box:hover { background: #FFFFFF; box-shadow: 0 0 0 1.5px #141414, 4px 4px 0 #9E9D97; }
+.tn-box b { font-weight: 600; color: #141414; }
+.tn.here > .tn-box { box-shadow: 0 0 0 2px #141414, 3px 3px 0 #141414; border: 0; }
+.tn.closed > .tn-box, .tn.gone > .tn-box { box-shadow: none; outline: 1px dashed #9E9D97; }
+.tn.gone > .tn-box { outline-color: #A8182C; }
+.tn.gone > .tn-box i { background: #A8182C; }
+.tn.gone > .tn-box .tt span { color: #A8182C; }
+.tn-kids > li.ptr { --c: #A8182C; }
+.tn-kids > li.ptr.closed, .tn-kids > li.ptr.gone { --c: #A8182C; }
+.tn-kids > li::before { border-left-width: 1px; }
+.tn-kids > li::after { border-top-width: 1px; }
+.ev-tag { border-radius: 0; }
+.past { border-top: 1px solid #141414; }
+/* the panel writes things down as they happen: a new page drops in on its yarn and swings to rest, the yarn to it
+   draws down first; each thing done swings in under its page; a page found to point at nothing jolts and hangs crooked */
+.tn-new > .tn-box { animation: tn-in .9s var(--ago, 0ms) cubic-bezier(.3,.7,.2,1) both; transform-origin: 18px 0; }
+.tn-kids > li.tn-new::before, .tn-kids > li.tn-new::after { animation: tn-yarn .35s var(--ago, 0ms) ease-out both; transform-origin: 0 0; }
+@keyframes tn-in { 0% { opacity: 0; transform: translateY(-22px) rotate(-5deg); } 45% { opacity: 1; transform: translateY(3px) rotate(2.5deg); }
+  70% { transform: translateY(-1px) rotate(-1.2deg); } 88% { transform: rotate(.4deg); } 100% { transform: none; } }
+@keyframes tn-yarn { from { transform: scaleY(0); } to { transform: none; } }
+.tn-new > .tn-box .tt b { animation: tn-ink 1.6s var(--ago, 0ms) ease-out both; }
+@keyframes tn-ink { 0%, 40% { background: var(--mustard, #F4CF47); } 100% { background: transparent; } }
+.ev-new .ev-tag { animation: ev-in .7s calc(250ms + var(--ago, 0ms)) cubic-bezier(.3,.7,.2,1) both; transform-origin: 0 0; }
+@keyframes ev-in { 0% { opacity: 0; transform: translateY(-10px) rotate(-6deg); } 55% { opacity: 1; transform: rotate(3deg); } 80% { transform: rotate(-1deg); } 100% { transform: none; } }
+.tn-drop > .tn-box { animation: tn-jolt 1.2s var(--ago, 0ms) cubic-bezier(.3,.7,.2,1) both; transform-origin: 14px 0; }
+@keyframes tn-jolt { 0% { transform: none; } 25% { transform: rotate(7deg) translateY(4px); } 50% { transform: rotate(2deg); } 75% { transform: rotate(4.5deg); } 100% { transform: rotate(3deg); } }
+.tn.gone:not(.tn-drop) > .tn-box { transform: rotate(3deg); transform-origin: 14px 0; }
+.past .tn.gone > .tn-box { transform: none; }
+@media (prefers-reduced-motion: reduce) { .tn-new > .tn-box, .tn-new::before, .tn-new::after, .ev-new .ev-tag, .tn-drop > .tn-box, .tn-new > .tn-box .tt b { animation: none; } }
+/* a narrow panel: deep trails step in less, and nothing runs off the side */
+#tree { overflow-x: hidden; }
+.tn-kids { margin-left: 8px; }
+.tn-kids > li { padding-left: 14px; }
+.tn-kids > li::after { width: 8px; }
+.past-more { border-radius: 0; border: 1.5px solid #141414; color: #141414; box-shadow: 2px 2px 0 #141414; }
+.pday > summary { border-radius: 0; font-family: Geneva, "Helvetica Neue", Arial, sans-serif; }
+
+/* ===== nothing at this address: the address card turns into its error; the source it was pointed from dangles and falls ===== */
+div.gone { align-items: flex-start; }
+.gone-in { margin-block: auto; padding-top: 32px; }   /* the whole thing in the middle of the page */
+.gp-dst::before, .gp-dst::after { display: none; }
+.gp-card { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 12px; background: var(--active); border-radius: 6px;
+  box-shadow: var(--paper-sh); animation: gp-dashed .35s 1.55s both; }
+.gp-card::after { content: ''; position: absolute; inset: 0; border-radius: 6px; border: 1.5px dashed var(--gone); opacity: 0; animation: gp-show .35s 1.55s both; }
+@keyframes gp-dashed { to { box-shadow: none; background: transparent; } }
+.gp-pin { display: none; }
+.gp-was { animation: gp-dissolve .5s .95s both; }
+.gp-code { animation: gp-code-in .45s 1.15s cubic-bezier(.3,1.4,.5,1) both; }
+/* the source: dashed, unpinned, tips, falls and fades; a faint outline stays where it hung */
+.gp-sbox { position: relative; flex: none; max-width: 38%; }
+.gp-sbox .gp-src { max-width: none; transform-origin: 100% 0; animation: gp-dashed .35s 2s both, gp-fall 2.6s 2.5s both; }
+.gp-sbox .gp-src::after { content: ''; position: absolute; inset: 0; border-radius: 6px; border: 1.5px dashed var(--gone); opacity: 0; animation: gp-show .35s 2s both; }
+.gp-sbox .gp-src::before { animation: gp-pop .5s 2.45s cubic-bezier(.5,0,.9,.5) both; }
+.gp-sbox::after { content: ''; position: absolute; inset: 0; border-radius: 6px; border: 1.5px dashed var(--gone); opacity: 0; rotate: -1deg; animation: gp-ghost .8s 4.6s both; pointer-events: none; }
+@keyframes gp-ghost { to { opacity: .28; } }
+@keyframes gp-pop { 30% { transform: translate(-4px, -10px); } to { transform: translate(-14px, 40px); opacity: 0; } }
+@keyframes gp-fall {
+  0% { transform: none; opacity: 1; }
+  22% { transform: rotate(-24deg); }
+  34% { transform: rotate(-14deg); }
+  46% { transform: rotate(-20deg); }
+  58% { transform: rotate(-17deg); opacity: 1; }
+  100% { transform: translateY(200px) rotate(-42deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gp-card { animation: gp-dashed .01s both; } .gp-sbox .gp-src { animation: gp-dashed .01s both; } .gp-sbox .gp-src::before { animation: none; opacity: 0; } }
+
+/* ===== nothing at this address, in the List view's own language: Geneva, square cards with a thin black line and a hard
+   grey shadow, red yarn for the pointer, small outlined tags on a grey thread, buttons like Fit and × ===== */
+div.gone { font-family: Geneva, "Helvetica Neue", Arial, sans-serif; }
+div.gone .gp-src { border-radius: 2px; box-shadow: 0 0 0 1.2px #141414, 4px 4px 0 #9E9D97; rotate: 0deg; padding: 14px 12px 9px; }
+div.gone .gp-src small { font: 700 9.5px Geneva, "Helvetica Neue", Arial, sans-serif; letter-spacing: .06em; color: #141414; }
+div.gone .gp-src span { font-weight: 400; font-size: 12.5px; }
+div.gone .gp-src::after, div.gone .gp-sbox::after { border-radius: 2px; }
+div.gone .gp-line { height: 1.5px; background: var(--yarn); box-shadow: 0 0 1.5px var(--fuzz); }
+div.gone .gp-head { border-left-color: var(--yarn); }
+div.gone .gp-arrow .gp-tag { font: 700 9.5px Geneva, "Helvetica Neue", Arial, sans-serif; letter-spacing: .08em; color: #5C5C58; }
+div.gone .gp-card { border-radius: 2px; box-shadow: 0 0 0 1.2px #141414, 4px 4px 0 #9E9D97; }
+div.gone .gp-card::after { border-radius: 2px; }
+div.gone .gp-was { font: 12px Geneva, "Helvetica Neue", Arial, sans-serif; }
+div.gone .gp-code { font: 700 40px/1 Geneva, "Helvetica Neue", Arial, sans-serif; letter-spacing: 0; }
+div.gone .gp-code.words { font-size: 14px; line-height: 1.3; }
+div.gone h1 { font: 700 26px/1.2 Geneva, "Helvetica Neue", Arial, sans-serif; letter-spacing: 0; margin-top: 30px; }
+div.gone .gone-sum { font-size: 13px; color: #5C5C58; margin: 8px 0 12px; }
+/* the visits: a grey thread with what happened tagged on it, like what was done on a page in the List */
+div.gone .gone-trail { border-left: 1px solid #9E9D97; padding-left: 14px; }
+div.gone .gone-trail li { grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px; padding: 4px 0; font-size: 12px; }
+div.gone .gone-trail li::before { display: none; }
+div.gone .gone-trail time { font: 10.5px Geneva, "Helvetica Neue", Arial, sans-serif; color: #5C5C58; padding: 0; }
+div.gone .gone-trail .gt { justify-self: start; max-width: 100%; padding: 3px 8px; background: #FFFFFF; box-shadow: 0 0 0 1px #141414, 1.5px 1.5px 0 #9E9D97; }
+div.gone .gone-trail .via { color: #141414; font-weight: 400; }
+div.gone .gone-trail .gt-from { font: 12px Geneva, "Helvetica Neue", Arial, sans-serif; text-decoration-color: #141414; }
+div.gone .gone-trail .gt-from:hover { background: var(--hover); }
+div.gone .gone-trail li.more { font-size: 11px; color: #5C5C58; padding-top: 6px; }
+div.gone .gone-left { border-top: 1px dashed #9E9D97; font-size: 12px; }
+/* the copies: buttons like the List view's Fit and × */
+div.gone .gone-copies { gap: 10px 12px; align-items: center; }
+div.gone .gone-copies .gc-l { font-size: 10px; font-weight: 700; color: #5C5C58; margin-right: 4px; }
+div.gone .gone-copies .gc { height: 26px; padding: 0 10px; border-radius: 6px; background: #FFFFFF; color: #141414; text-decoration: none; font: 12px Geneva, "Helvetica Neue", Arial, sans-serif;
+  box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #141414; }
+div.gone .gone-copies .gc:hover { background: var(--mustard); color: #141414; }
+div.gone .gone-copies .gc:active { transform: translate(2px, 2px); box-shadow: 0 0 0 1.5px #141414; }
+
+/* the List view's corners and its link: rounded cards, and a sagging red yarn with no arrowhead and no label */
+div.gone .gp-src, div.gone .gp-card, div.gone .gp-card::after, div.gone .gp-src::after, div.gone .gp-sbox::after { border-radius: 5px; }
+div.gone .gp-arrow { height: 16px; margin-top: 21px; }
+div.gone .gp-yarn { position: absolute; left: 0; top: 0; width: 100%; height: 16px; overflow: visible; }
+div.gone .gp-yarn path { fill: none; stroke: var(--yarn); stroke-width: 1.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+div.gone .gp-yarn { clip-path: inset(-4px 100% -4px 0); animation: gp-draw .6s .35s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes gp-draw { to { clip-path: inset(-4px 0 -4px 0); } }
+@media (prefers-reduced-motion: reduce) { div.gone .gp-yarn { animation: none; clip-path: none; } }
+/* the visits: plain text on the thread, no boxes; "+ N earlier" opens the rest */
+div.gone .gone-trail .gt { padding: 0; background: none; box-shadow: none; }
+div.gone .gone-trail li.hid { display: none; }
+div.gone .gone-trail.all li.hid { display: grid; }
+div.gone .gone-trail li.more button { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+div.gone .gone-trail li.more button:hover { color: #141414; }
+
+/* the visits fold into their one-line summary; no headline, no dashed rule above the copies */
+div.gone .gone-sum { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; font: 13px/1.4 Geneva, "Helvetica Neue", Arial, sans-serif; color: #5C5C58; cursor: pointer; margin: 34px 0 10px; }
+div.gone .gone-sum::before { content: '▸'; display: inline-block; width: 14px; font-size: 10px; transition: transform .2s; }
+div.gone .gone-sum[aria-expanded="true"]::before { transform: rotate(90deg); }
+div.gone .gone-sum:hover { color: #141414; }
+div.gone .gone-sum:focus:not(:focus-visible), div.gone button:focus:not(:focus-visible) { outline: none; }
+div.gone .gone-trail.folded { display: none; }
+div.gone .gone-trail { margin-left: 4px; }
+div.gone .gone-left { border-top: 0; margin-top: 18px; padding-top: 0; }
 </style>
 </head>
 <body>
@@ -672,7 +838,7 @@ body { font-family: var(--f-ui); }
   </defs></svg>
   <div id="main">
     <div id="views"></div>
-    <aside id="tree"></aside>
+    <aside id="side"><div class="tr-win"><div class="titlebar"><span>History</span></div><div id="tree"></div></div></aside>
   </div>
 </div>
 <div id="shield" hidden></div>

@@ -72,10 +72,9 @@ a.print.falling { animation: fall 1.6s cubic-bezier(.45,0,.55,1) forwards; }
 .find button:hover { background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
 
 /* ===== retro desktop style (layout unchanged) ===== */
-:root { --wall: #EFEEE8; --paper: #FFFFFF; --ink: #141414; --muted: #5C5C58; --grid: #CFCEC7; --mustard: #F4CF47;
+:root { --wall: #FFFFFF; --paper: #FFFFFF; --ink: #141414; --muted: #5C5C58; --grid: #CFCEC7; --mustard: #F4CF47;
   --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; color-scheme: light; }
-body { background-color: var(--wall); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 28px 28px; background-position: -1px -1px; font-family: var(--f-ui); }
+body { background: #FFFFFF; font-family: var(--f-ui); }   /* plain white, no grid */
 a.print { border-radius: 0; box-shadow: 0 0 0 1.5px var(--ink), 5px 5px 0 #9E9D97; }
 a.print:hover { box-shadow: 0 0 0 1.5px var(--ink), 7px 7px 0 #9E9D97; }
 a.print .img { border-radius: 0; box-shadow: 0 0 0 1px var(--ink); }
@@ -126,9 +125,37 @@ a.print .img.none { filter: none !important; }
 .hang.lost .tile::before { content: ''; position: absolute; right: 2px; top: 2px; width: 5px; height: 5px; border-radius: 50%; box-shadow: inset 0 0 0 1.2px var(--gone); }   /* where its other pin was */
 @keyframes crooked { from { transform: rotate(18deg); } to { transform: rotate(30deg); } }
 .logo:hover .hang.lost { animation-duration: .9s; }
-/* POINT: pinned, still */
-.tile.fixed::after { content: ''; position: absolute; left: 11.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFFFFF, #C9CDD2 45%, #7E848B 85%); box-shadow: 0 0 0 1px var(--ink); }
-@media (prefers-reduced-motion: reduce) { .hang, .hang.lost { animation: none; } .hang.lost { transform: rotate(22deg); } }
+/* POINT: threaded on the taut yarn, each one pointed at by the one before. On hover a pulse runs down the chain */
+.logo .arrow { fill: none; stroke-linejoin: round; }
+.tile.fixed { animation: none; }
+.logo:hover .tile.fixed { animation: nudge .5s ease-out calc(var(--i, 0) * 90ms) 1 both; }
+@keyframes nudge { 0% { transform: none; } 40% { transform: translateX(4px); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hang, .hang.lost, .logo:hover .tile.fixed { animation: none; } .hang.lost { transform: rotate(22deg); } }
+
+
+/* the bottom-left corner: one small grey line. The proposal opens over the page; the design system opens on GitHub in a new tab */
+.foot { position: fixed; z-index: 4; left: 16px; bottom: 12px; display: flex; gap: 7px; align-items: baseline; font: 10.5px Geneva, "Helvetica Neue", Arial, sans-serif; color: #A3A39F; }
+.foot button, .foot a { border: 0; padding: 0; background: none; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+.foot button:hover, .foot a:hover { color: #141414; text-decoration: underline; }
+.prop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px 16px; background: rgba(255,255,255,.55); }
+.prop[hidden] { display: none; }
+.prop-win { position: relative; width: min(720px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: #FFFFFF; color: #141414;
+  box-shadow: 0 0 0 1.5px #141414, 6px 6px 0 #9E9D97; user-select: text; -webkit-user-select: text; }
+.prop-bar { position: relative; flex: none; height: 21px; border-bottom: 1.5px solid #141414; }
+.prop-bar::before { content: ''; position: absolute; left: 4px; right: 4px; top: 5px; bottom: 5px; background: repeating-linear-gradient(#141414 0 1px, transparent 1px 3px); }
+.prop-bar span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0 8px; background: #FFFFFF; font: 11.5px Geneva, "Helvetica Neue", Arial, sans-serif; white-space: nowrap; }
+.prop-x { position: absolute; z-index: 1; left: 9px; top: 4px; width: 11px; height: 11px; padding: 0; border: 1.5px solid #141414; background: #FFFFFF; cursor: pointer; }
+.prop-x:hover { background: #141414; }
+.prop-body { overflow: auto; padding: 22px 28px 26px; font: 13.5px/1.55 Geneva, "Helvetica Neue", Arial, sans-serif; }
+.prop-body h1 { margin: 0; font-size: 22px; font-weight: 700; }
+.prop-body .prop-sub { margin: 2px 0 16px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #5C5C58; }
+.prop-body h2 { margin: 18px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #5C5C58; }
+.prop-body p { margin: 0 0 10px; }
+.prop-fig { margin: 14px 0 18px; }
+.prop-fig svg { display: block; width: 100%; height: auto; }
+.prop:not([hidden]) .prop-win { animation: prop-in .5s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes prop-in { from { opacity: 0; transform: translateY(-24px) rotate(-1.5deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .prop:not([hidden]) .prop-win { animation: none; } }
 </style>
 </head>
 <body>
@@ -140,6 +167,8 @@ a.print .img.none { filter: none !important; }
   </defs>
 </svg>
 <div id="wall"></div>
+<nav class="foot"><button type="button" id="propBtn">Proposal of Dangle Point</button><span>·</span><a href="https://github.com/chloewantsleep/dangle-point" target="_blank" rel="noopener">Design system ↗</a></nav>
+<div class="prop" id="prop" hidden><div class="prop-win" role="dialog" aria-modal="true" aria-label="Proposal of Dangle Point"><div class="prop-bar"><button type="button" class="prop-x" id="propX" aria-label="Close"></button><span>Proposal of Dangle Point</span></div><div class="prop-body"><h1>Dangle Point</h1><p class="prop-sub">Proposal and critical position</p><p>Every link is a pointer. It holds an address and promises that something is there. In programming, a <i>dangling pointer</i> is a pointer whose target has been freed: the memory is gone, but the pointer keeps the address and points at nothing. The web is full of them. A bookmark, a citation, a tab left open for a week: each points to a place someone else maintains, and nobody tells the pointer when that place stops existing.</p><figure class="prop-fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 420" role="img" aria-label="Point finds a page; a dangled point finds nothing accessible; a dangling page, pointed at, gives an error or 404"><rect x="28" y="20" width="122" height="150" fill="#fff" stroke="#141414" stroke-width="2"/><path d="M200 96 H352" stroke="#141414" stroke-width="2" fill="none"/><path d="M340 87 L352 96 L340 105" stroke="#141414" stroke-width="2" fill="none" stroke-linejoin="round"/><text x="276" y="80" font-size="20" text-anchor="middle" fill="#141414" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">point</text><rect x="408" y="20" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="472" y="20" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="536" y="20" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="408" y="98" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="472" y="98" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="548" y="108" width="50" height="66" fill="#fff" stroke="#141414" stroke-width="2"/><text x="638" y="90" font-size="20" text-anchor="start" fill="#141414" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">page found</text><rect x="818" y="25" width="122" height="152" fill="#fff" stroke="#141414" stroke-width="2"/><path d="M975 100 H1140" stroke="#141414" stroke-width="2" stroke-dasharray="6 5" fill="none"/><path d="M1128 91 L1140 100 L1128 109" stroke="#141414" stroke-width="2" fill="none" stroke-linejoin="round"/><text x="1056" y="80" font-size="20" text-anchor="middle" fill="#141414" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">dangled-point</text><rect x="1198" y="22" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="1262" y="22" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="1326" y="22" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="1198" y="100" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="1262" y="100" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="1326" y="100" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><text x="1495" y="92" font-size="20" text-anchor="middle" fill="#141414" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">not</text><text x="1495" y="120" font-size="20" text-anchor="middle" fill="#141414" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">accessible</text><rect x="28" y="256" width="122" height="150" fill="#fff" stroke="#B9B9BE" stroke-width="2" stroke-dasharray="6 5"/><text x="89" y="338" font-size="20" text-anchor="middle" fill="#3A3A3E" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">dangle</text><path d="M190 332 H352" stroke="#141414" stroke-width="2" fill="none"/><path d="M340 323 L352 332 L340 341" stroke="#141414" stroke-width="2" fill="none" stroke-linejoin="round"/><text x="270" y="314" font-size="20" text-anchor="middle" fill="#141414" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">point</text><rect x="408" y="256" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="472" y="256" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="536" y="256" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="408" y="334" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="472" y="334" width="62" height="76" fill="#fff" stroke="#141414" stroke-width="2" stroke-dasharray="6 5"/><rect x="548" y="344" width="50" height="66" fill="#fff" stroke="#141414" stroke-width="2"/><text x="573" y="386" font-size="24" text-anchor="middle" fill="#141414" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">?</text><text x="638" y="322" font-size="20" text-anchor="start" fill="#141414" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">error/404</text></svg></figure><h2>Context</h2><p>Pew Research (2024) found that about 38% of web pages that existed in 2013 were gone by 2023, and that roughly a quarter of all pages that existed at some point in that decade are no longer accessible. More than half of Wikipedia articles have at least one dead reference link. Zittrain et al. (2014) found that about half of the URLs cited in U.S. Supreme Court opinions no longer lead to the original material; in law journals the figure is around 70%. Whole places vanish at once: GeoCities closed in 2009 and survives only in part, because Archive Team saved it, and in 2019 Myspace lost roughly twelve years of uploaded music in a server migration.</p><p>This was a choice. Ted Nelson's Xanadu imagined two-way links, where a page knows it is being referenced, so links could not break. The Web chose one-way links: simple and easy to use, with link rot as the price. That is exactly the dangling pointer, a reference that cannot know its object has been freed. In 1998 Tim Berners-Lee asked everyone to keep their addresses ("Cool URIs don't change"). The request did not hold.</p><h2>Critical position</h2><p>Wendy Hui Kyong Chun (<i>Programmed Visions</i>, 2011) calls digital media the <i>enduring ephemeral</i>: digital memory is not storage but constant regeneration. A page does not sit somewhere waiting. It exists while it is being regenerated: served, loaded, pointed at. A page nobody opens is, in practice, already fading. A dangling pointer is what happens when regeneration stops.</p><figure class="prop-fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1350 240" role="img" aria-label="A page is only there while it is pointed at: point regenerates it"><rect x="55" y="50" width="112" height="140" fill="#fff" stroke="#CBCBD2" stroke-width="2"/><path d="M215 122 H358" stroke="#141414" stroke-width="2" fill="none"/><path d="M346 113 L358 122 L346 131" stroke="#141414" stroke-width="2" fill="none" stroke-linejoin="round"/><text x="286" y="106" font-size="20" text-anchor="middle" fill="#141414" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">point</text><rect x="412" y="50" width="113" height="140" fill="#fff" stroke="#141414" stroke-width="2"/><text x="468" y="130" font-size="20" text-anchor="middle" fill="#141414" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">pointed</text><rect x="770" y="50" width="113" height="140" fill="#fff" stroke="#CBCBD2" stroke-width="2"/><rect x="922" y="60" width="40" height="50" fill="#fff" stroke="#E4E4E8" stroke-width="2"/><rect x="950" y="44" width="40" height="50" fill="#fff" stroke="#C9C9CE" stroke-width="2"/><rect x="980" y="32" width="40" height="50" fill="#fff" stroke="#A9A9AF" stroke-width="2"/><rect x="1008" y="44" width="40" height="50" fill="#fff" stroke="#7C7C82" stroke-width="2"/><rect x="1036" y="60" width="40" height="50" fill="#fff" stroke="#4A4A4F" stroke-width="2"/><path d="M930 130 H1075" stroke="#141414" stroke-width="2" fill="none"/><path d="M1063 121 L1075 130 L1063 139" stroke="#141414" stroke-width="2" fill="none" stroke-linejoin="round"/><text x="1003" y="166" font-size="20" text-anchor="middle" fill="#141414" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">point</text><rect x="1128" y="50" width="113" height="140" fill="#fff" stroke="#141414" stroke-width="2"/><text x="1184" y="132" font-size="20" text-anchor="middle" fill="#141414" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">pointed</text></svg></figure><p>Engineers have a name for a system that keeps running with a faulted component or a lost connection: <i>degraded mode</i>, persistent reduced operation, as opposed to a momentary error or a complete failure. The web has been in degraded mode for decades. Browsers do not admit it. History is a flat list that treats every page as permanent; tabs sit side by side as if they had no origin; a dead link appears only at the moment of failure, as <i>page not found</i>, framed as the user's problem.</p><p>I take the position that the web is not a library but a fabric of pointers, and that what matters about a pointer is the relationship it records, not the content it retrieves. When content disappears, the relationship does not. It dangles. Interfaces that hide this produce a false sense of permanence, and a quiet loss of responsibility for what we cite, save and send.</p><h2>The project</h2><p>Dangle Point is a web browser built around one verb, <b>dangle</b>, and its partner, <b>point</b>. Every link you follow is drawn as red yarn from the page you were on to the page it led to. When an address leads nowhere, its card loses a pin, hangs crooked, falls and fades; the yarn stays, pointing at the empty place. A history side panel records each pointer as it is made, and expands into List, Web and Page views of twelve years of real addresses, already checked against the live web and the Wayback Machine. Yarn, pins and falling cards make the tension of a link visible at a glance; the interface is deliberately a little slow, because noticing needs time.</p><p>Can a browser remember <i>why</i> we arrived somewhere, not only <i>that</i> we did? Can seeing loss change what we choose to keep? Dangle Point does not fix link rot. It asks us to look at it, and to notice how much of what we know hangs by a thread.</p></div></div></div>
 <form class="find" id="find" autocomplete="off" role="search">
   <div class="logo" id="logo" role="img" aria-label="Dangle Point"></div>
   <div class="box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
@@ -152,19 +181,30 @@ function layout() {}   // (the hanging prints and the yarn they hung on are gone
 // the logo: letter tiles on a sagging red yarn (see the CSS for what each part does)
 (function logo() {
   const L = document.getElementById('logo'); if (!L) return;
-  const NS = 'http://www.w3.org/2000/svg', T = 30, G = 5, GAP = 22;
+  const NS = 'http://www.w3.org/2000/svg', T = 30, G = 5, GAP = 22, GP = 10;
   const words = [['D', 'A', 'N', 'G', 'L', 'E'], ['P', 'O', 'I', 'N', 'T']];
-  // the yarn hangs from one hook in the gap between the two words (the page's middle yarn holds it) and falls away
-  // to free ends either side
-  const dEnd = 20 + words[0].length * (T + G), pStart = dEnd + GAP + 7, xR = pStart + words[1].length * (T + G) - G + 14, xL = 6;
-  const hx = (dEnd + 2 + pStart) / 2, W = Math.max(2 * hx, xR + 6), y0 = 8;
+  // one length of yarn from one hook. To the left it goes slack and the DANGLE tiles hang off it on strings and swing.
+  // To the right it is pulled taut: each POINT tile is threaded on it, and each stretch between them is an arrow,
+  // P → O → I → N → T →, a chain of pointers, each one pointing at the next
+  const dEnd = 20 + words[0].length * (T + G), pStart = dEnd + GAP + 12;
+  const tEnd = pStart + words[1].length * (T + GP) - GP, xR = tEnd + 30, xL = 6;
+  const hx = (dEnd + 2 + pStart) / 2 - 4, W = Math.max(2 * hx, xR + 6), y0 = 8, yP = 30;
   L.style.width = W + 'px'; L.style.marginLeft = 'auto'; L.style.marginRight = 'auto'; L.style.transform = 'translateX(' + (W / 2 - hx) + 'px)';
   L.dataset.hx = hx; L.dataset.hy = y0;
-  // both sides fall the same height, each over its own length, so it reads as hung from the one hook
-  const yAt = (x) => y0 + 24 * Math.pow(Math.abs(x - hx) / (x < hx ? hx - xL : xR - hx), .75);
-  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'line'); svg.setAttribute('width', W); svg.setAttribute('height', 40);
-  let d = ''; for (let x = xL; x <= xR; x += 4) d += (x > xL ? ' L ' : 'M ') + x + ' ' + yAt(x).toFixed(1);
+  const yAt = (x) => y0 + 24 * Math.pow(Math.abs(x - hx) / (hx - xL), .75);   // the slack side
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'line'); svg.setAttribute('width', W); svg.setAttribute('height', 60);
+  let d = ''; for (let x = xL; x <= hx; x += 4) d += (x > xL ? ' L ' : 'M ') + x + ' ' + yAt(x).toFixed(1);
+  // the taut side: straight from the hook down to P, then level through the tiles to a point past the T
+  d += ` L ${hx} ${y0} L ${pStart} ${yP} L ${xR} ${yP}`;
   for (const c of ['yarn-f', 'yarn-s']) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', c); svg.append(p); }
+  // an arrowhead at the far end, pointing on
+  const head = (x, y, ang) => {
+    const c = Math.cos(ang), s = Math.sin(ang), k = 7, w = 5;
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', `M ${(x - k * c + w * s).toFixed(1)} ${(y - k * s - w * c).toFixed(1)} L ${x} ${y} L ${(x - k * c - w * s).toFixed(1)} ${(y - k * s + w * c).toFixed(1)}`);
+    p.setAttribute('class', 'yarn-s arrow'); svg.append(p);
+  };
+  head(xR, yP, 0);   // (one arrowhead only, at the far end: the whole word points)
   { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', hx); c.setAttribute('cy', y0); c.setAttribute('r', 4.2); c.setAttribute('class', 'pin'); svg.append(c); }
   L.append(svg);
   let x = 20;
@@ -179,13 +219,13 @@ function layout() {}   // (the hanging prints and the yarn they hung on are gone
     if (i === 5) g.style.left = (x + 7) + 'px';   // room to swing clear of the L
     g.append(str, t); L.append(g); x += T + G;
   });
-  x += GAP + 7;
-  let last = null;
+  x = pStart;
   words[1].forEach((ch, i) => {
     const t = document.createElement('span'); t.className = 'tile fixed' + (i === 2 ? ' y' : '');
-    t.textContent = ch; t.style.left = x + 'px'; t.style.top = (yAt(x + T / 2) - 2) + 'px'; L.append(t); last = t; x += T + G;
+    t.style.setProperty('--i', i);
+    t.textContent = ch; t.style.left = x + 'px'; t.style.top = (yP - 17) + 'px'; L.append(t); x += T + GP;
   });
-  layout();   // the logo makes the middle taller: lay the prints out round it again
+  layout();
 })();
 // the box goes where the address bar goes (the app does the searching); History opens the history card
 const html = document.documentElement, qIn = document.getElementById('q'), ask = document.getElementById('ask');
@@ -215,6 +255,17 @@ document.getElementById('find').addEventListener('submit', (e) => {
   search(qIn.value || (cur ? cur.textContent : ''));   // an empty box asks the question showing in it
 });
 document.getElementById('hist').addEventListener('click', () => dispatchEvent(new Event('dp-open-wall')));
+
+// the proposal: opens over the home page, closes with its box, Esc, or a click outside it
+(function proposal() {
+  const P = document.getElementById('prop'); if (!P) return;
+  const open = () => { P.hidden = false; P.querySelector('.prop-body').scrollTop = 0; };
+  const shut = () => { P.hidden = true; };
+  document.getElementById('propBtn').addEventListener('click', open);
+  document.getElementById('propX').addEventListener('click', shut);
+  P.addEventListener('mousedown', (e) => { if (e.target === P) shut(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !P.hidden) shut(); });
+})();
 </script>
 </body>
 </html>

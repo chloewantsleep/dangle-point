@@ -33,9 +33,9 @@ The project has two halves:
 
 ### Home
 
-Six pages are pinned to three lengths of red yarn. Each card asks the page itself whether it is still there: live pages show their picture; one that is gone (*Slow Interfaces Lab*) is an empty dashed frame hanging from its last pin.
+The logo is one length of red yarn: **DANGLE** hangs slack off it and swings, **POINT** is threaded on it pulled taut, ending in an arrow. Under it is a search box. When it is empty, questions roll through it, like *What happened to Google Reader?* or *Where did GeoCities go?*. Click one to ask it. **History** sits inside the box, next to **Search**.
 
-In the middle is a search box. When it is empty, questions roll through it, like *What happened to Google Reader?* or *Where did GeoCities go?*. Click one to ask it. **History** sits inside the box, next to **Search**.
+In the bottom-left corner, **Proposal of Dangle Point** opens the project's proposal and critical position (also in [`docs/proposal.md`](docs/proposal.md)), and **Design system** opens this repository.
 
 ### Bookmarks that decay
 
@@ -50,7 +50,9 @@ A bookmark folder opens as a length of yarn dropping from the bookmarks bar, wit
 
 ### History: one card, three views
 
-Press the round **History** button (or **H**) and a big paper card drops from it on a yarn, floating over the window. The same history can be read three ways, switched at the bottom right:
+History is always open as a side panel at the right of the window, hung from the round **History** button on a yarn. It updates as you browse: each page you reach, which link led there (`← "via"`, `typed`, `new tab`), how often it turns up (`×N`), and what you did on it. Pages that lead nowhere turn into red dashed cards.
+
+**Expand to all** (or the History button, **H**, or History on the home page) grows the side panel into a big card over the window; its cards fly to the same pages there, and closing shrinks it back. The same history can be read three ways, switched at the bottom right, each with a **Key** at the bottom left:
 
 ![List: every sitting is a trail; pages hang from the page whose link led to them](docs/screenshots/history-list.jpg)
 
@@ -62,7 +64,7 @@ Press the round **History** button (or **H**) and a big paper card drops from it
 
 ![Web: each page once, and the ways between them](docs/screenshots/history-web.jpg)
 
-**Web**: each page appears once, and the yarn between two pages gets thicker the more often that way was followed. Dashed yarn means the way always led nowhere.
+**Web**: each page appears once, and the yarn between two pages gets thicker the more often that way was followed. Dashed yarn means the way always led nowhere. The first time it opens, a cursor shows that the timeline at the bottom can be dragged.
 
 ![Page: the same history as a page you can read and search](docs/screenshots/history-page.jpg)
 
@@ -78,15 +80,9 @@ In all three views, a page that led nowhere lets go **once it is on screen**: it
 
 Closing a tab works the same way: the tab lets go of the tab bar at one corner, then falls and is gone.
 
-### Asking to be looked at
+### Nothing at this address
 
-![After a couple of links, a card drops from History](docs/screenshots/nudge.jpg)
-
-History only matters if people open it, so the button counts the links followed since it was last opened. The red number jumps when one of them led nowhere. After the second link, then every third, a small card drops from the button on its yarn:
-
-> **You just followed 2 links.** Each one is a pointer. Some of them will dangle.
-
-When a link leads nowhere, the card says so right away: *That link points at nothing.* The card goes back up by itself after a few seconds.
+When an address leads nowhere, the page shows the pointer itself: the card it came from (the search page, the page with the link, or the address bar), a red yarn to the address, and the address turning into its error (404, 403, *no server answers here*). Then the source card's line goes dashed, it loses its pin, and it falls. One folded line tells how often you reached the page before it went, and **Copies left** opens your own kept copy or the Wayback Machine's last.
 
 ### Profile and the Wayback Machine
 

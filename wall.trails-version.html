@@ -95,6 +95,28 @@ body { font-family: var(--f); }
 .time { border-top: 1.5px solid #141414 !important; }
 .hud b { font-weight: 700; }
 .hud, .stats { background: transparent !important; }
+
+/* the key: what each kind of line and card means (open by default; click its title to fold it away) */
+.legend { position: fixed; left: 16px; bottom: 58px; z-index: 3; max-width: 300px; background: #FFFFFF; color: #141414; font: 11px/1.35 var(--f);
+  box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #9E9D97; user-select: none; }
+.legend summary { list-style: none; cursor: pointer; padding: 5px 9px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; font-size: 10px; color: #5C5C58; }
+.legend summary::-webkit-details-marker { display: none; }
+.legend summary::after { content: ' ▾'; }
+.legend:not([open]) summary::after { content: ' ▸'; }
+.legend ul { list-style: none; margin: 0; padding: 2px 9px 8px; display: grid; gap: 5px; }
+.legend li { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 8px; }
+.legend svg { width: 30px; height: 14px; overflow: visible; }
+/* the key arrives after the card: it drops in from below the view switch's line, tips, and settles; its rows follow */
+body.ready .legend { animation: lg-in .7s cubic-bezier(.3,1.4,.5,1) .55s both; transform-origin: 20px 100%; }
+body.ready .legend li { animation: lg-row .32s ease-out both; }
+body.ready .legend li:nth-child(1) { animation-delay: .85s; } body.ready .legend li:nth-child(2) { animation-delay: .93s; }
+body.ready .legend li:nth-child(3) { animation-delay: 1.01s; } body.ready .legend li:nth-child(4) { animation-delay: 1.09s; }
+body.ready .legend li:nth-child(5) { animation-delay: 1.17s; }
+@keyframes lg-in { 0% { opacity: 0; transform: translateY(24px) rotate(-3deg); } 60% { opacity: 1; transform: translateY(-3px) rotate(1deg); } 100% { transform: none; } }
+@keyframes lg-row { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { body.ready .legend, body.ready .legend li { animation: none; } }
+
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .legend { background: #26272B; color: #E8E8EA; } }
 </style>
 </head>
 <body>
@@ -104,6 +126,7 @@ body { font-family: var(--f); }
 <div class="tip" id="tip"></div>
 <div class="htip" id="htip"></div>
 <div class="stats" id="stats"></div>
+<details class="legend" id="legend" open><summary>Key</summary><ul><li><svg viewBox="0 0 30 14"><rect x="3" y="2" width="24" height="10" fill="#9E9D97" transform="translate(1.5 1.5)"/><rect x="3" y="2" width="24" height="10" fill="#fff" stroke="#141414" stroke-width="1"/></svg><span>page visited</span></li><li><svg viewBox="0 0 30 14"><path d="M1 7 C 10 3, 20 11, 29 7" fill="none" stroke="#A8182C" stroke-width="1.5"/></svg><span>page source</span></li><li><svg viewBox="0 0 30 14"><rect x="3" y="2" width="24" height="10" fill="none" stroke="#A8182C" stroke-width="1" stroke-dasharray="3 2"/></svg><span>dangled page</span></li><li><svg viewBox="0 0 30 14"><path d="M1 4 Q 15 16, 29 4" fill="none" stroke="#2A2A30" stroke-width="1" stroke-dasharray="3 2.5"/><path transform="translate(14 3.5) scale(.85)" d="M1.5 1 L1.5 11 L4 8.6 L6 13 L7.8 12.2 L5.9 7.9 L9.5 7.9 Z" fill="#fff" stroke="#141414" stroke-width="1.1" stroke-linejoin="round"/></svg><span>same page from different sources</span></li></ul></details>
 <div class="levels" id="levels"><button id="lvNear" hidden></button><button id="lvTrails" class="on" title="Every visit, year by year">List</button><button id="lvWeb" title="Each page once, and the ways between them">Web</button><button id="lvPage" title="Every page, newest first, as a page you can search">Page</button></div>
 <div class="time">
   <div class="quick" id="quick"></div>
@@ -693,17 +716,30 @@ function start(visits, back) {
   });
   buildTime(); choose(0, months.length - 1);
   resize(); latest();
+  const qs = new URLSearchParams(location.search), want = qs.get('focus');
+  if (!want) {
+    // History opens on the newest part: this visit's own trail (it hangs last, under the latest day), and stays there.
+    // It is also where the side panel's cards land when the panel grows into this card.
+    let y0 = P.find(p => p.you);
+    if (!y0) { y0 = P.reduce((a, p) => (!a || p.born > a.born ? p : a), null); while (y0 && y0.parent) y0 = y0.parent; }   // (nothing yet this visit: the start of the latest trail)
+    if (y0) { cam.s = .85; cam.x = y0.x + (W / 2 - 60) / cam.s; cam.y = y0.y + (H / 2 - 190) / cam.s; kick(); }   // (low enough to clear the title)
+  }
+  // grown out of the side panel: say where its cards are on this one, so they can fly to them
+  if (qs.has('side')) requestAnimationFrame(() => {
+    const r = cv.getBoundingClientRect();
+    tell({ dp: 'wall-you', cards: P.map(p => ({ id: p.id, x: r.left + (p.x - cam.x) * cam.s + W / 2, y: r.top + (p.y - cam.y) * cam.s + H / 2, w: NW * cam.s, h: NH * cam.s }))
+      .filter(c => c.x + c.w > 0 && c.x < W && c.y + c.h > 0 && c.y < H) });
+  });
   $('lvWeb').onclick = () => go('wall.html');
   $('lvNear').disabled = !P.some(p => p.you);
   $('lvNear').onclick = () => { $('lvNear').classList.add('on'); nearYou(); };
   // opened from History: start at you. Or at a page asked for (from the web view)
-  const qs = new URLSearchParams(location.search), want = qs.get('focus');
   // coming back from another view: straight to where it was, before anything is drawn, with the wall already up
   if (back) { restore(back); T0 = performance.now() - 1e5; } else T0 = performance.now();
   requestAnimationFrame(() => document.body.classList.add('ready'));
   if (!back) setTimeout(() => {
     if (want) { const l = same.get(keyOf(want)); if (l) pinTo(l[l.length - 1]); }
-    else if (qs.has('you') && nearYou()) $('lvNear').classList.add('on');
+    // (it no longer glides off by itself to bring the last page's other visits closer: the near button does that)
   }, 700);
   kick(back ? 600 : 2400);
 }
