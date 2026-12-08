@@ -1192,9 +1192,7 @@ function drawFlights() {
     const yarnPath = () => { ctx.beginPath(); ctx.moveTo(sx, sy - 2); for (let u = .04; u <= k; u += .04) { const q = bz(u); ctx.lineTo(q.x, q.y); } const q = bz(k); ctx.lineTo(q.x, q.y); };
     const h = bz(k);
     ctx.lineCap = 'round';
-    ctx.strokeStyle = P.fuzz || 'rgba(168,24,44,.22)'; ctx.lineWidth = 4.6; yarnPath(); ctx.stroke();
-    ctx.strokeStyle = P.yarn || col; ctx.lineWidth = 2.6; yarnPath(); ctx.stroke();
-    ctx.strokeStyle = P['yarn-dark'] || col; ctx.globalAlpha = fade * .4; ctx.setLineDash([1.4, 3.6]); yarnPath(); ctx.stroke();
+    ctx.strokeStyle = P.yarn || col; ctx.lineWidth = 1.2; yarnPath(); ctx.stroke();   // minimal: one thin black line
     ctx.setLineDash([]); ctx.globalAlpha = fade; ctx.lineCap = 'butt';
     // once the page has arrived: an arrow from the address down to the chip that now hangs for it
     const c = f.chip;
@@ -1537,7 +1535,7 @@ function hangSide(drop) {
     { transform: 'translateY(-2px) rotate(-.5deg)', offset: .75 }, { transform: 'none' }], { duration: 900, delay: 120, fill: 'backwards' });
 }
 addEventListener('resize', () => hangSide());
-function closePop() { const sw = treeEl && treeEl.closest('.tr-win');
+function closePop() { dpBtn.classList.remove('wall-on'); const sw = treeEl && treeEl.closest('.tr-win');
   if (popEl && popEl.classList.contains('wall-pop') && sw && sw.style.visibility === 'hidden') {
     const w = popEl; w.style.pointerEvents = 'none'; popEl = null;
     if (!sideMorph(sw, w, true)) { w.remove(); sw.style.visibility = ''; document.querySelectorAll('.side-tie, .side-pin').forEach(n => n.style.visibility = ''); }
@@ -1642,6 +1640,7 @@ function forkYarn(m, rope, rows) {
 // a length of red yarn hanging down, in a slow, slight curve (the same every time for the same seed).
 // svg._xAt(y) says how far it has wandered from straight at that height, so cards can hang along it.
 function yarn(h, cls, seed, amp = 7) {
+  amp = 0;   // minimal: every string hangs straight
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', cls);
   svg.setAttribute('width', 60); svg.setAttribute('height', Math.max(1, Math.round(h))); svg.style.height = Math.round(h) + 'px';
@@ -2043,6 +2042,7 @@ function openWall(web, from) {
   // the side panel, when the side panel is there to grow from
   if (from === undefined) from = sideOn();
   closePop();
+  dpBtn.classList.add('wall-on');   // History is open (List, Web or Page): its button turns black
   histSeenAt = Date.now(); updateBadge();
   wallMem = {};
   const top = bmbar.getBoundingClientRect().bottom + 30, side = 28;

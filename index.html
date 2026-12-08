@@ -522,7 +522,7 @@ div.gone.away { visibility: hidden; }
    a mustard menu bar along the top. Red stays the colour of things that dangle. */
 :root {
   --strip: #EFEEE8; --idle: #E7E6DF; --active: #FFFFFF; --omni: #FFFFFF; --page: #FFFFFF;
-  --ink: #141414; --muted: #5C5C58; --line: #141414; --hover: #FBEAA0; --accent: #141414; --on-accent: #FFFFFF; --gone: #D23A2C;
+  --ink: #141414; --muted: #5C5C58; --line: #141414; --hover: #EAE9E4; --accent: #141414; --on-accent: #FFFFFF; --gone: #D23A2C;
   --mustard: #F4CF47; --paper-grid: #FFFFFF; --grid-line: #CFCEC7; --win-sh: 6px 6px 0 #9E9D97;
   --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; color-scheme: light;
   --paper-sh: 0 0 0 1.5px #141414, 4px 4px 0 #9E9D97;
@@ -534,40 +534,44 @@ body { font-family: var(--f-ui); }
 .menubar b { display: flex; align-items: center; gap: 7px; font-weight: 700; }
 .menubar b svg { width: 18px; height: 18px; }
 .menubar button { border: 0; background: none; padding: 2px 4px; font: inherit; color: inherit; cursor: pointer; }
-.menubar button:hover { background: #141414; color: var(--mustard); }
+.menubar button:hover { background: #141414; color: #FFFFFF; }
 .menubar .clock { margin-left: auto; font-variant-numeric: tabular-nums; }
 /* tabs: folder tabs on grid paper */
 .tabbar { height: 42px; padding: 8px 8px 0; gap: 3px; border-bottom: 1.5px solid #141414; }
 .tab { height: 30px; border: 1.5px solid #141414; border-bottom: 0; border-radius: 7px 7px 0 0; background: var(--idle); }
 .tab.on { height: 34px; background: #FFFFFF; margin-bottom: -1.5px; z-index: 1; }
 .tab:hover:not(.on) { background: var(--hover); }
-.tab .fav { border-radius: 3px; box-shadow: 0 0 0 1px #141414; }
+.tab .fav { display: none; }   /* no colour squares on tabs */
 .tab .tt { font-weight: 400; color: #141414; }
 .tab .x:hover { background: #141414; color: #FFFFFF; }
 .tab.new { width: 28px; height: 24px; margin: 0 0 7px 4px; border: 1.5px solid #141414; border-radius: 6px; background: #FFFFFF; color: #141414; box-shadow: 2px 2px 0 #141414; }
-.tab.new:hover { background: var(--mustard); }
+.tab.new:hover { background: var(--hover); }
 /* the toolbar: square-ish buttons with a hard shadow, a field with a black line round it */
 .toolbar { gap: 7px; background: #FFFFFF; border-bottom: 1.5px solid #141414; }
 .nb { width: 30px; height: 28px; border: 1.5px solid #141414; border-radius: 6px; background: #FFFFFF; box-shadow: 2px 2px 0 #141414; }
-.nb:hover:not(:disabled) { background: var(--mustard); }
+.nb:hover:not(:disabled) { background: var(--hover); }
 .nb:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
 .nb:disabled { box-shadow: 2px 2px 0 #B9B8B2; border-color: #B9B8B2; }
 .nb svg { width: 17px; height: 17px; }
 #addr { height: 28px; border: 1.5px solid #141414; border-radius: 4px; background: #FFFFFF; font: 13px var(--f-ui); box-shadow: inset 2px 2px 0 rgba(0,0,0,.08); }
 #addr:focus { box-shadow: inset 2px 2px 0 rgba(0,0,0,.08), 0 0 0 3px var(--mustard); }
-.dp { border: 1.5px solid #141414; background: var(--mustard); color: #141414; box-shadow: 2px 2px 0 #141414; }
-.dp:hover { border-color: #141414; color: #141414; background: #FFFFFF; }
+.dp { border: 1.5px solid #141414; background: #FFFFFF; color: #141414; box-shadow: 2px 2px 0 #141414; }
+.dp:hover { border-color: #141414; color: #141414; background: var(--hover); }
+.dp.wall-on, .dp.wall-on:hover { border-color: #141414; color: #FFFFFF; background: #141414; }   /* List / Web / Page open */
 .dp-n { background: var(--gone); box-shadow: 0 0 0 1.5px #141414; }
-.me { box-shadow: 0 0 0 1.5px #141414, 2px 2px 0 1.5px #141414; }
+.me { box-shadow: 0 0 0 1.5px #141414, 2px 2px 0 1.5px #141414; background: #FFFFFF; color: #141414; }
+.me:hover { background: var(--hover); }
+.me-av { background: #FFFFFF; color: #141414; box-shadow: 0 0 0 1.5px #141414; }   /* profile: no colour */
 /* bookmarks: yellow folders */
 .bmbar { background: #FFFFFF; border-bottom: 1.5px solid #141414; }
 .bmf { border-radius: 4px; font-family: var(--f-ui); }
 .bmf svg { color: #141414; }
-.bmf svg path { fill: var(--mustard); }
+.bmf svg path { fill: #FFFFFF; }   /* folders: plain outline, no colour */
 .bmf:hover, .bmf.on { background: var(--hover); }
 .bmall { border-left: 1.5px solid #141414; border-radius: 0; }
 /* windows: a thin black line, a hard grey shadow, and (where there's room) a pinstriped title bar */
 .cm, .pop:not(.bmm), .pop.mecard.me1, iframe.wall-pop { border-radius: 0 !important; box-shadow: 0 0 0 1.5px #141414, var(--win-sh) !important; }
+iframe.wall-pop { background: #111111 !important; box-shadow: 0 0 0 1px #141414, 4px 4px 0 #9E9D97 !important; }   /* History card: a finer frame */
 .cm::before, .pop:not(.bmm)::before { display: none !important; }
 .cm { padding: 3px 0; }
 .cm .ci { border-radius: 0 !important; padding: 5px 16px; }
@@ -584,8 +588,8 @@ body { font-family: var(--f-ui); }
 .bmm-h, .bmi-body { border-radius: 3px; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #9E9D97; }
 .bmi:hover .bmi-body, .bmi:focus-visible .bmi-body { background: var(--hover); }
 .bmi.dead .bmi-body { box-shadow: 0 0 0 1.5px var(--gone), 3px 3px 0 #9E9D97; }
-.bmi-dot { box-shadow: 0 0 0 1.5px #141414; }
-.bmi.dead .bmi-dot { box-shadow: none; }
+.bmi-dot { box-shadow: none; }
+.bmi.dead .bmi-dot { border: 0; background: var(--gone); box-shadow: none; }   /* dots: no outline */
 /* a page that led nowhere: same as ever, in the new lines */
 .veil.blur { backdrop-filter: blur(3px) saturate(.9); -webkit-backdrop-filter: blur(3px) saturate(.9); background: rgba(239,238,232,.35); }
 /* History's side panel, drawn like the List view: plain white cards, outlined, hard shadow; red yarn between them */
@@ -598,9 +602,9 @@ body { font-family: var(--f-ui); }
 #tree .tr-head { padding: 10px 2px 8px; margin-bottom: 10px; border-bottom: 1px solid #141414; }
 #tree .tr-title { justify-content: space-between; min-height: 0; }
 #tree .tr-title b.tr-today-l { display: block; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }   /* the same as BEFORE YOU */
-.tr-expand { flex: none; height: 20px; padding: 0 8px; border: 1.5px solid #141414; border-radius: 0; background: var(--mustard); color: #141414;
-  font: 11px/1 Geneva, "Helvetica Neue", Arial, sans-serif; white-space: nowrap; box-shadow: 2px 2px 0 #141414; cursor: pointer; }
-.tr-expand:hover { background: #FFFFFF; }
+.tr-expand { flex: none; height: 28px; padding: 0 14px; border: 1.5px solid #141414; border-radius: 8px; background: #141414; color: #FFFFFF;
+  font: 12.5px/1 Geneva, "Helvetica Neue", Arial, sans-serif; white-space: nowrap; box-shadow: 2px 2px 0 #141414; cursor: pointer; }
+.tr-expand:hover { background: #3A3A38; }
 .tn-fly { position: fixed; z-index: 93; margin: 0; list-style: none; pointer-events: none; }
 .tn-fly > .tn-box { height: 100%; max-width: none; box-sizing: border-box; padding: 0 10px; gap: 8px; }
 .tn-fly > .tn-box > i, .tn-fly > .tn-box .cut { display: none; }
@@ -626,8 +630,8 @@ body { font-family: var(--f-ui); }
 .tn.gone > .tn-box { outline-color: #A8182C; }
 .tn.gone > .tn-box i { background: #A8182C; }
 .tn.gone > .tn-box .tt span { color: #A8182C; }
-.tn-kids > li.ptr { --c: #A8182C; }
-.tn-kids > li.ptr.closed, .tn-kids > li.ptr.gone { --c: #A8182C; }
+.tn-kids > li.ptr, .tn-kids > li.ptr.closed { --c: #141414; }
+.tn-kids > li.ptr.gone { --c: #A8182C; }   /* red only into what dangled */
 .tn-kids > li::before { border-left-width: 1px; }
 .tn-kids > li::after { border-top-width: 1px; }
 .ev-tag { border-radius: 0; }
@@ -712,7 +716,7 @@ div.gone .gone-copies { gap: 10px 12px; align-items: center; }
 div.gone .gone-copies .gc-l { font-size: 10px; font-weight: 700; color: #5C5C58; margin-right: 4px; }
 div.gone .gone-copies .gc { height: 26px; padding: 0 10px; border-radius: 6px; background: #FFFFFF; color: #141414; text-decoration: none; font: 12px Geneva, "Helvetica Neue", Arial, sans-serif;
   box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #141414; }
-div.gone .gone-copies .gc:hover { background: var(--mustard); color: #141414; }
+div.gone .gone-copies .gc:hover { background: var(--hover); color: #141414; }
 div.gone .gone-copies .gc:active { transform: translate(2px, 2px); box-shadow: 0 0 0 1.5px #141414; }
 
 /* the List view's corners and its link: rounded cards, and a sagging red yarn with no arrowhead and no label */
@@ -739,6 +743,15 @@ div.gone .gone-sum:focus:not(:focus-visible), div.gone button:focus:not(:focus-v
 div.gone .gone-trail.folded { display: none; }
 div.gone .gone-trail { margin-left: 4px; }
 div.gone .gone-left { border-top: 0; margin-top: 18px; padding-top: 0; }
+/* ===== minimal black and white: no realistic yarn, no steel. Every string is a thin straight black line, every pin a
+   small white dot ringed in black; no yellow accents (a light grey instead). Red stays only for what dangled. ===== */
+:root { --yarn: #141414; --yarn-dark: #141414; --fuzz: transparent; --steel: #FFFFFF; --mustard: #EAE9E4; }
+.yf, .yt { display: none !important; }
+.ys { stroke: #141414 !important; stroke-width: 1.2 !important; filter: none !important; }
+.bmm-h::before, .bmi .bmi-in::before { left: calc(50% - .6px) !important; width: 1.2px !important; border-radius: 0 !important; background: #141414 !important; box-shadow: none !important; }
+.bmm-h::after, .bmi .bmi-in::after { width: 6px !important; height: 6px !important; left: calc(50% - 3px) !important; background: #FFFFFF !important; box-shadow: 0 0 0 1.2px #141414 !important; }
+.cm::before, .pop:not(.bmm)::before, .gp-src::before, .gone-trail li::before { background: #FFFFFF !important; box-shadow: 0 0 0 1.5px #141414 !important; }
+.bmm-tie.wall-pin { width: 8px; height: 8px; background: #FFFFFF !important; box-shadow: 0 0 0 1.5px #141414 !important; }
 </style>
 </head>
 <body>

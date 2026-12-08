@@ -135,7 +135,16 @@ function fallState(id, visible, drop, s) {
 }
 // turning about its middle, but keeping its top left corner (the pin that held) where it was
 function pivot(w, h, th) { const c = Math.cos(th), sn = Math.sin(th); return { dx: -w / 2 + w / 2 * c - h / 2 * sn, dy: -h / 2 + w / 2 * sn + h / 2 * c }; }
-function ghostAt(x, y, w, h, s, yarn) { ctx.save(); ctx.setLineDash([4 / s, 3 / s]); ctx.strokeStyle = yarn; ctx.lineWidth = 1 / s; ctx.globalAlpha *= .35; ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.stroke(); ctx.restore(); }
+// after it has dropped: where it was stays as a red dashed outline, with its name faintly in it
+function ghostAt(x, y, w, h, s, yarn, label) {
+  ctx.save(); ctx.setLineDash([4 / s, 3 / s]); ctx.strokeStyle = yarn; ctx.lineWidth = 1 / s; ctx.globalAlpha *= .6; ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.stroke();
+  if (label && s * 12 > 5) {
+    ctx.setLineDash([]); ctx.globalAlpha *= .85; ctx.fillStyle = yarn; ctx.font = '10.5px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.textBaseline = 'middle';
+    let t = label; const mw = w - 22; if (ctx.measureText(t).width > mw) { while (t.length > 1 && ctx.measureText(t + '…').width > mw) t = t.slice(0, -1); t += '…'; }
+    ctx.fillText(t, x + 11, y + Math.min(h / 2, 14));
+  }
+  ctx.restore();
+}
 let gk = 0, glide = null;
 function glideTo(x, y, s) { glide = { x0: cam.x, y0: cam.y, s0: cam.s, x, y, s, t0: performance.now(), dur: 700 }; kick(800); }
 function loop(now) {
@@ -149,7 +158,8 @@ function loop(now) {
 
 function paint() {
   const yarn = css('--yarn'), wall = css('--wall'), ink = css('--ink'), muted = css('--muted'), thread = css('--thread');
-  const dk = wall.toLowerCase() !== '#ffffff', paperC = dk ? '#2A2B30' : '#FFFFFF';
+  const hot = css('--hot') || '#FF2D1F';
+  const dk = wall.toLowerCase() !== '#ffffff', paperC = css('--paper') || (dk ? '#2A2B30' : '#FFFFFF');
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = wall; ctx.fillRect(0, 0, W, H);
   const s = cam.s;
@@ -178,8 +188,8 @@ function paint() {
       const ax = x.a.x + NW / 2, ay = x.a.y + NH / 2, bx = x.b.x + NW / 2, by = x.b.y + NH / 2;
       if (!on && !inView(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay))) continue;
       const d = Math.hypot(bx - ax, by - ay), sag = Math.min(260, d * .18) * (on ? 1 - .5 * glow : 1);
-      ctx.globalAlpha = on ? .55 + .4 * glow : (focus ? .04 : .11) * intro * (inR(x.a) && inR(x.b) ? 1 : .15);
-      ctx.lineWidth = (on ? 1 : .5) / s;
+      ctx.globalAlpha = on ? .55 + .4 * glow : (focus ? .05 : .16) * intro * (inR(x.a) && inR(x.b) ? 1 : .15);
+      ctx.lineWidth = (on ? 1 : 1) / s;   // the faint cross-references: 1px, not a hair
       ctx.setLineDash(on ? [5 / s, 4 / s] : []);
       if (on && called.length) ctx.globalAlpha = .85;
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo((ax + bx) / 2 + (x.ph - .5) * 80 + (x.ox || 0), (ay + by) / 2 + sag + (x.oy || 0), bx, by); ctx.stroke();
@@ -188,8 +198,8 @@ function paint() {
   }
 
   ctx.setLineDash([]);
-  // links followed: red yarn, drawn in when the wall opens
-  ctx.strokeStyle = yarn; ctx.lineCap = 'round';
+  // links followed: pale thread, drawn in when the wall opens (red is only for what dangled)
+  ctx.strokeStyle = css('--link') || yarn; ctx.lineCap = 'round';
   for (const e of E) {
     const A = e.a, B = e.b, x1 = A.x + NW, y1 = A.y + NH / 2, x2 = B.x, y2 = B.y + NH / 2;
     if (!inView(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1))) continue;
@@ -203,6 +213,7 @@ function paint() {
       ctx.globalAlpha = (own ? .95 : .12) * (inR(B) ? 1 : .1);
       ctx.lineWidth = (own ? .75 : .4) / s;
     }
+    ctx.strokeStyle = B.status === 'gone' ? yarn : (css('--link') || yarn);   // red only into a page that dangled
     ctx.beginPath(); ctx.moveTo(x1, y1);
     const mx = (x1 + x2) / 2;
     const gx = e.ox || 0, gy = e.oy || 0;
@@ -216,11 +227,11 @@ function paint() {
   const strip = (t, w, h, rot, x, y, dashed) => {
     ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(rot); ctx.translate(-w / 2, -h / 2);
     ctx.beginPath(); ctx.roundRect(0, 0, w, h, Math.min(2, h / 4));   // a card: a thin black line, a hard grey shadow
-    if (!dashed) {
-      if (s > .15) { ctx.save(); ctx.shadowColor = '#9E9D97'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = Math.max(1.5, 4 * Math.min(1, s)) * DPR; ctx.fillStyle = paperC; ctx.fill(); ctx.restore(); }
-      ctx.fillStyle = s < .3 ? (dk ? '#3A3B40' : '#DCDCE0') : paperC; ctx.fill();
-      if (s > .3) { ctx.strokeStyle = ink; ctx.lineWidth = 1.2 / s; ctx.stroke(); }
-    } else { ctx.fillStyle = wall; ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = yarn; ctx.lineWidth = 1 / s; ctx.stroke(); ctx.setLineDash([]); }
+    // three kinds: a page (solid white line), a page reached by a link (dashed white line), a page that dangled (filled red)
+    const fillC = dashed === true ? hot : paperC;
+    if (s > .15) { ctx.save(); ctx.shadowColor = css('--shadow') || '#9E9D97'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = Math.max(1.5, 4 * Math.min(1, s)) * DPR; ctx.fillStyle = fillC; ctx.fill(); ctx.restore(); }
+    ctx.fillStyle = dashed === true ? hot : s < .3 ? (dk ? '#3A3B40' : '#DCDCE0') : paperC; ctx.fill();
+    if (s > .3 && dashed !== true) { if (dashed === 'link') ctx.setLineDash([4 / s, 3 / s]); ctx.strokeStyle = ink; ctx.lineWidth = 1.2 / s; ctx.stroke(); ctx.setLineDash([]); }
   };
   const fit = (t, maxW) => { if (ctx.measureText(t).width <= maxW) return t; while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; };
   const order = called.length ? P.filter(p => !p.called).concat(called) : fk ? P.filter(p => p.k !== fk).concat(same.get(fk)) : P;
@@ -260,12 +271,12 @@ function paint() {
     if (gone && !p.called) {
       const F = fallState(p.id, !called.length && s > .25 && inR(p) && p.x + NW > v0.x && p.x < v1.x && p.y + NH > v0.y && p.y < v1.y, v1.y - p.y - NH - 10 / s, s);
       if (F) {
-        const a0 = ctx.globalAlpha; ghostAt(p.x, p.y, NW, NH, s, yarn);
+        const a0 = ctx.globalAlpha; ghostAt(p.x, p.y, NW, NH, s, yarn, p.title || p.url);
         if (F.done) { ctx.globalAlpha = 1; continue; }
         const q = pivot(NW, NH, F.th); fx = p.x + q.dx; fy = p.y + F.dy + q.dy; fr = p.rot + F.th; ctx.globalAlpha = a0 * F.a;
       }
     }
-    strip(p.tear, NW, NH, fr, fx, fy, gone);
+    strip(p.tear, NW, NH, fr, fx, fy, gone ? true : p.parent ? 'link' : false);
     if (p.you && !me) { ctx.strokeStyle = ink; ctx.lineWidth = 1.5 / s; ctx.beginPath(); ctx.roundRect(-1, -1, NW + 2, NH + 2, 6); ctx.stroke(); }
     if (me) { ctx.fillStyle = ink; ctx.beginPath(); ctx.roundRect(-1, -1, NW + 2, NH + 2, 6); ctx.fill(); }   // a hair larger than the white card under it, so no white edge shows
     if (mine && !me && glow > .05) { ctx.strokeStyle = ink; ctx.globalAlpha *= glow; ctx.lineWidth = 1.5 / s; ctx.lineJoin = 'round'; ctx.stroke(); ctx.globalAlpha = 1; }
@@ -273,18 +284,20 @@ function paint() {
       // brought closer: the title and count are the clicked card's already; each of these says where it came from
       ctx.textBaseline = 'middle';
       const from = p.parent ? 'from ' + (p.parent.title || p.parent.url).replace(/ - Wikipedia$/, '') : p.how === 'typed' ? 'typed in' : 'opened';
-      ctx.fillStyle = gone ? yarn : ink; ctx.font = F_T; ctx.fillText(fit(from, NW - 22), 11, 14);
-      ctx.font = F_S; ctx.fillStyle = gone ? yarn : muted;
+      ctx.fillStyle = gone ? '#FFFFFF' : ink; ctx.font = F_T; ctx.fillText(fit(from, NW - 22), 11, 14);
+      ctx.font = F_S; ctx.fillStyle = gone ? '#FFFFFF' : muted;
       const via = p.parent ? '“' + short(p.via || 'a link', 22) + '”' + (p.parent.tab !== p.tab ? ' · new tab' : '') : '';
       ctx.fillText(fit(gone ? 'nothing at this address' + (p.code ? ' · ' + p.code : '') : via, NW - 22), 11, 29);
     } else if (read) {
       ctx.textBaseline = 'middle';
       const n = same.get(p.k).length;
       ctx.font = F_S; const badge = n > 1 ? '×' + n : '', bw = badge ? ctx.measureText(badge).width + 8 : 0;
-      ctx.fillStyle = me ? wall : gone ? yarn : ink; ctx.font = F_T; ctx.fillText(fit(p.title || p.url, NW - 22 - bw), 11, 14);
+      // its dot: green typed or opened, yellow reached by a link, red dangled (white on the red card)
+      ctx.fillStyle = gone ? '#FFFFFF' : p.parent ? css('--moved') : css('--alive'); ctx.beginPath(); ctx.arc(13.5, 14, 3, 0, 6.283); ctx.fill();
+      ctx.fillStyle = me ? wall : gone ? '#FFFFFF' : ink; ctx.font = F_T; ctx.fillText(fit(p.title || p.url, NW - 32 - bw), 21, 14);
       ctx.font = F_S;
       if (badge) { ctx.fillStyle = me ? wall : muted; ctx.fillText(badge, NW - 8 - bw + 4, 14); }
-      ctx.fillStyle = me ? wall : gone ? yarn : muted;
+      ctx.fillStyle = me ? wall : gone ? '#FFFFFF' : muted;
       // what led here: the words of the link that was followed
       const how = p.parent ? '← “' + short(p.via || 'a link', 22) + '”' + (p.parent.tab !== p.tab ? ' · new tab' : '') : p.how === 'typed' ? 'typed' : 'opened';
       ctx.fillText(fit(gone ? 'nothing at this address' + (p.code ? ' · ' + p.code : '') : how, NW - 22), 11, 29);
@@ -368,7 +381,7 @@ function paintGather() {
     ctx.beginPath(); ctx.moveTo(hx + hw / 2, hy + hh / 2); ctx.quadraticCurveTo((hx + x) / 2, Math.max(hy, y) + 40, x + w / 2, y + h / 2); ctx.stroke();
     ctx.globalAlpha = Math.min(1, gk * 1.4);
     ctx.save(); ctx.shadowColor = dk ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.2)'; ctx.shadowBlur = 14 * DPR; ctx.shadowOffsetY = 5 * DPR;
-    ctx.fillStyle = dk ? '#2A2B30' : '#FFFFFF'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.fill(); ctx.restore();
+    ctx.fillStyle = css('--paper') || (dk ? '#2A2B30' : '#FFFFFF'); ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.fill(); ctx.restore();
     const gone = p.status === 'gone';
     if (gone) { ctx.setLineDash([4, 3]); ctx.strokeStyle = yarn; ctx.beginPath(); ctx.roundRect(x + .5, y + .5, w - 1, h - 1, 5); ctx.stroke(); ctx.setLineDash([]); }
     if (p === gFrom) { ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x - 1, y - 1, w + 2, h + 2, 6); ctx.stroke(); }
@@ -377,7 +390,7 @@ function paintGather() {
       ctx.textBaseline = 'middle';
       ctx.font = '600 10px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = muted;
       ctx.fillText(new Date(p.born).getFullYear() + (gone ? ' · nothing there' : ''), x + 10, y + 13);
-      ctx.font = '500 12px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = gone ? yarn : ink;
+      ctx.font = '500 12px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.fillStyle = gone ? '#FFFFFF' : ink;
       const from = p.parent ? '← ' + p.parent.title : p.how === 'typed' ? 'typed in' : 'opened';
       ctx.fillText(fitT(from, w - 20), x + 10, y + 31);
     }
@@ -545,8 +558,8 @@ function choose(a, b) {
 function stats() {
   const ps = P.filter(inR);
   const st = $('stats'); st.innerHTML = '';
-  [['#2E9A63', ps.length + ' pointed'], ['#C98A1B', ps.filter(p => p.parent).length + ' dangle-pointed'], [css('--yarn'), ps.filter(p => p.status === 'gone').length + ' dangled']].forEach(([c, t]) => {
-    const sp = document.createElement('span'); const i = document.createElement('i'); i.style.setProperty('--c', c); sp.append(i, t); st.append(sp);
+  [['k-pt', ps.length + ' pointed'], ['k-dp', ps.filter(p => p.parent).length + ' dangle-pointed'], ['k-dd', ps.filter(p => p.status === 'gone').length + ' dangled']].forEach(([c, t]) => {
+    const sp = document.createElement('span'); const i = document.createElement('i'); i.className = c; sp.append(i, t); st.append(sp);
   });
 }
 
@@ -577,8 +590,8 @@ function start(visits, back) {
   const b = document.createElement('b'); b.textContent = 'History'; hud.append(b, $('stats'));
   void nt; void crossed;
   const st = $('stats'); st.innerHTML = '';
-  [['#2E9A63', P.length + ' pointed'], ['#C98A1B', E.length + ' dangle-pointed'], [css('--yarn'), nd + ' dangled']].forEach(([c, t]) => {
-    const sp = document.createElement('span'); const i = document.createElement('i'); i.style.setProperty('--c', c); sp.append(i, t); st.append(sp);
+  [['k-pt', P.length + ' pointed'], ['k-dp', E.length + ' dangle-pointed'], ['k-dd', nd + ' dangled']].forEach(([c, t]) => {
+    const sp = document.createElement('span'); const i = document.createElement('i'); i.className = c; sp.append(i, t); st.append(sp);
   });
   buildTime(); choose(0, months.length - 1);
   resize(); latest();

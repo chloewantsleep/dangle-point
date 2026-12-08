@@ -121,8 +121,8 @@ function applyRange() {
   const b = document.createElement('b'); b.textContent = 'History'; hud.append(b, $('stats'));
   void on; void ways;
   const st = $('stats'); st.innerHTML = '';
-  [['#2E9A63', pages.length + ' pointed'], ['#C98A1B', pages.filter(v => v.how === 'link').length + ' dangle-pointed'], [css('--yarn'), pages.filter(v => v.status === 'gone').length + ' dangled']].forEach(([c, t]) => {
-    const sp = document.createElement('span'); const i = document.createElement('i'); i.style.setProperty('--c', c); sp.append(i, t); st.append(sp);
+  [['k-pt', pages.length + ' pointed'], ['k-dp', pages.filter(v => v.how === 'link').length + ' dangle-pointed'], ['k-dd', pages.filter(v => v.status === 'gone').length + ' dangled']].forEach(([c, t]) => {
+    const sp = document.createElement('span'); const i = document.createElement('i'); i.className = c; sp.append(i, t); st.append(sp);
   });
   kick(700);
 }
@@ -162,7 +162,16 @@ function fallState(id, visible, drop, s) {
 }
 // turning about its middle, but keeping its top left corner (the pin that held) where it was
 function pivot(w, h, th) { const c = Math.cos(th), sn = Math.sin(th); return { dx: -w / 2 + w / 2 * c - h / 2 * sn, dy: -h / 2 + w / 2 * sn + h / 2 * c }; }
-function ghostAt(x, y, w, h, s, yarn) { ctx.save(); ctx.setLineDash([4 / s, 3 / s]); ctx.strokeStyle = yarn; ctx.lineWidth = 1 / s; ctx.globalAlpha *= .35; ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.stroke(); ctx.restore(); }
+// after it has dropped: where it was stays as a red dashed outline, with its name faintly in it
+function ghostAt(x, y, w, h, s, yarn, label) {
+  ctx.save(); ctx.setLineDash([4 / s, 3 / s]); ctx.strokeStyle = yarn; ctx.lineWidth = 1 / s; ctx.globalAlpha *= .6; ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.stroke();
+  if (label && s * 12 > 5) {
+    ctx.setLineDash([]); ctx.globalAlpha *= .85; ctx.fillStyle = yarn; ctx.font = '10.5px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.textBaseline = 'middle';
+    let t = label; const mw = w - 22; if (ctx.measureText(t).width > mw) { while (t.length > 1 && ctx.measureText(t + '…').width > mw) t = t.slice(0, -1); t += '…'; }
+    ctx.fillText(t, x + 11, y + Math.min(h / 2, 14));
+  }
+  ctx.restore();
+}
 let glide = null;
 function glideTo(x, y, s, done) { glide = { x0: cam.x, y0: cam.y, s0: cam.s, x, y, s, t0: performance.now(), dur: 650, done }; kick(700); }
 function loop(now) {
@@ -193,7 +202,8 @@ function loop(now) {
 
 function paint() {
   const yarn = css('--yarn'), wall = css('--wall'), ink = css('--ink'), muted = css('--muted');
-  const dk = wall.toLowerCase() !== '#ffffff', paperC = dk ? '#2A2B30' : '#FFFFFF';
+  const hot = css('--hot') || '#FF2D1F';
+  const dk = wall.toLowerCase() !== '#ffffff', paperC = css('--paper') || (dk ? '#2A2B30' : '#FFFFFF');
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = wall; ctx.fillRect(0, 0, W, H);
   const s = cam.s;
@@ -212,7 +222,7 @@ function paint() {
     const d = Math.hypot(x2 - x1, y2 - y1), sway = calm ? 0 : Math.sin(T * .0015 + l.ph) * 4;
     const mx = l.cx, my = l.cy; void d; void sway;
     ctx.globalAlpha = alpha * (focus ? (on ? .95 : .08) : .55);
-    ctx.strokeStyle = yarn;
+    ctx.strokeStyle = l.dead ? yarn : (css('--link') || yarn);   // red only where it dangled
     ctx.lineWidth = Math.min(1.5, (.75 + Math.log2(1 + l.count) * .12) * (on ? 1.3 : 1)) / s;   // screen px: .75 up to 1.5, never more
     if (l.dead) ctx.setLineDash([6 / s, 4 / s]);
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
@@ -224,14 +234,15 @@ function paint() {
   const strip = (t, w, h, rot, x, y, dashed) => {
     ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(rot); ctx.translate(-w / 2, -h / 2);
     ctx.beginPath(); ctx.roundRect(0, 0, w, h, Math.min(2, h / 4));   // a card: a thin black line, a hard grey shadow
-    if (!dashed) {
-      ctx.save(); ctx.shadowColor = '#9E9D97'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = Math.max(1.5, 4 * Math.min(1, s)) * DPR; ctx.fillStyle = paperC; ctx.fill(); ctx.restore();
-      ctx.fillStyle = paperC; ctx.fill();
-      ctx.strokeStyle = ink; ctx.lineWidth = 1.2 / s; ctx.stroke();
-    } else { ctx.fillStyle = wall; ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = yarn; ctx.lineWidth = 1 / s; ctx.stroke(); ctx.setLineDash([]); }
+    // three kinds: a page (solid white line), a page reached by a link (dashed white line), a page that dangled (filled red)
+    const fillC = dashed === true ? hot : paperC;
+    ctx.save(); ctx.shadowColor = css('--shadow') || '#9E9D97'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = Math.max(1.5, 4 * Math.min(1, s)) * DPR; ctx.fillStyle = fillC; ctx.fill(); ctx.restore();
+    ctx.fillStyle = fillC; ctx.fill();
+    if (dashed !== true) { if (dashed === 'link') ctx.setLineDash([4 / s, 3 / s]); ctx.strokeStyle = ink; ctx.lineWidth = 1.2 / s; ctx.stroke(); ctx.setLineDash([]); }
   };
   const fitT = (t, maxW) => { if (ctx.measureText(t).width <= maxW) return t; while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; };
   const read = s * 13 > 5;
+  const linked = new Set(L.filter(l => l.count).map(l => l.b));   // reached by a link at least once: dashed
   for (const n of N) {
     const a = n.a == null ? 1 : n.a;
     const fade = .12 + .88 * a;                 // outside the stretch of time: still there, faintly
@@ -243,18 +254,20 @@ function paint() {
       const sx = (n.x - cam.x) * s + W / 2, sy = (n.y - cam.y) * s + H / 2;
       const F = fallState(n.k, a > .9 && s > .3 && !pinned && sx + n.w * s > 0 && sx < W && sy + SH * s > 0 && sy < H, (H - 10 - sy) / s - SH, s);
       if (F) {
-        const a0 = ctx.globalAlpha; ghostAt(n.x, n.y, n.w, SH, s, yarn);
+        const a0 = ctx.globalAlpha; ghostAt(n.x, n.y, n.w, SH, s, yarn, n.title);
         if (F.done) { ctx.globalAlpha = 1; continue; }
         const q = pivot(n.w, SH, F.th); fx = n.x + q.dx; fy = n.y + F.dy + q.dy; fr = n.rot + F.th; ctx.globalAlpha = a0 * F.a;
       }
     }
-    strip(n.tear, n.w, SH, fr, fx, fy, n.goneNow);
+    strip(n.tear, n.w, SH, fr, fx, fy, n.goneNow ? true : linked.has(n) ? 'link' : false);
     const me = n === pinned;
     if (me) { ctx.fillStyle = ink; ctx.beginPath(); ctx.roundRect(-1, -1, n.w + 2, SH + 2, 6); ctx.fill(); }   // a hair larger than the white card under it, so no white edge shows
     else if (focus === n) { ctx.strokeStyle = ink; ctx.lineWidth = 1.5 / s; ctx.beginPath(); ctx.roundRect(-.5, -.5, n.w + 1, SH + 1, 5.5); ctx.stroke(); }
     if (read || n.count >= 20) {
-      ctx.fillStyle = me ? wall : n.goneNow ? yarn : ink; ctx.font = F_T; ctx.textBaseline = 'middle';
-      ctx.fillText(fitT(n.title, n.w - 20), 11, SH / 2 + 1);
+      // its dot: green typed or opened, yellow reached by a link, red dangled (white on the red card)
+      ctx.fillStyle = n.goneNow ? '#FFFFFF' : linked.has(n) ? css('--moved') : css('--alive'); ctx.beginPath(); ctx.arc(13, SH / 2 + 1, 3, 0, 6.283); ctx.fill();
+      ctx.fillStyle = me ? wall : n.goneNow ? '#FFFFFF' : ink; ctx.font = F_T; ctx.textBaseline = 'middle';
+      ctx.fillText(fitT(n.title, n.w - 30), 21, SH / 2 + 1);
     }
     ctx.restore();
     // zoomed far out: the names of the most visited stay readable
@@ -271,7 +284,7 @@ function paint() {
       placed.push({ x, y, w: tw });
       ctx.globalAlpha = focus && !tied(n) ? .3 : 1;
       ctx.lineWidth = 3; ctx.strokeStyle = wall; ctx.strokeText(t, x, y);
-      ctx.fillStyle = n.goneNow ? yarn : ink; ctx.fillText(t, x, y);
+      ctx.fillStyle = n.goneNow ? hot : ink; ctx.fillText(t, x, y);
     }
     ctx.globalAlpha = 1;
   }

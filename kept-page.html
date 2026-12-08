@@ -62,13 +62,13 @@ a.print.local .st { color: var(--ink); }
 
 /* ===== retro desktop style (layout unchanged) ===== */
 :root, :root:not([data-theme="light"]) { --wall: #EFEEE8; --page: #EFEEE8; --paper: #FFFFFF; --card: #FFFFFF; --ink: #141414; --muted: #5C5C58; --line: #141414;
-  --grid: #CFCEC7; --mustard: #F4CF47; --hover: #FBEAA0; --accent: #141414; color-scheme: light;
+  --grid: #CFCEC7; --mustard: #F4CF47; --hover: #EAE9E4; --accent: #141414; color-scheme: light;
   --f: Geneva, "Helvetica Neue", Arial, sans-serif; --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; }
 body { font-family: var(--f); }
 body { background-color: var(--wall); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 28px 28px; background-position: -1px -1px; }
 .ctl button, .levels, #more, .back { border-radius: 6px !important; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #141414 !important; }
-.ctl button:hover, #more:hover { background: var(--mustard) !important; }
+.ctl button:hover, #more:hover { background: var(--hover) !important; }
 .ctl button:active { transform: translate(2px, 2px); box-shadow: 0 0 0 1.5px #141414 !important; }
 .levels button { border-radius: 4px !important; font-family: var(--f) !important; }
 .levels button.on, .levels button[aria-pressed="true"] { background: #141414 !important; color: #FFFFFF !important; }
@@ -83,6 +83,10 @@ a.print .img { border-radius: 0 !important; box-shadow: 0 0 0 1px #141414; }
 a.print.dead { box-shadow: 0 0 0 1.5px var(--yarn), 5px 5px 0 #9E9D97 !important; }
 .note { border-top: 1px solid #141414 !important; }
 .levels { background: #FFFFFF; }
+/* minimal black and white strings and pins (red stays for what dangled) */
+.strand { stroke: #141414 !important; stroke-width: 1.2 !important; filter: none !important; }
+.twist { display: none !important; }
+.pin { fill: #FFFFFF !important; stroke: #141414; stroke-width: 1.5; filter: none !important; }
 </style>
 </head>
 <body>

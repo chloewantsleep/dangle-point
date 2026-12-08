@@ -118,12 +118,12 @@ a.hr.gone .fav { background: none; border: 1.5px dashed var(--yarn); width: 9px;
 
 /* ===== retro desktop style (layout unchanged) ===== */
 :root, :root:not([data-theme="light"]) { --wall: #FFFFFF; --page: #FFFFFF; --paper: #FFFFFF; --card: #FFFFFF; --ink: #141414; --muted: #5C5C58; --line: #141414;
-  --grid: #CFCEC7; --mustard: #F4CF47; --hover: #FBEAA0; --accent: #141414; color-scheme: light;
+  --grid: #CFCEC7; --mustard: #F4CF47; --hover: #EAE9E4; --accent: #141414; color-scheme: light;
   --f: Geneva, "Helvetica Neue", Arial, sans-serif; --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; }
 body { font-family: var(--f); }
 body { background: #FFFFFF; }
 .ctl button, .levels, #more, .back { border-radius: 6px !important; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #141414 !important; }
-.ctl button:hover, #more:hover { background: var(--mustard) !important; }
+.ctl button:hover, #more:hover { background: var(--hover) !important; }
 .ctl button:active { transform: translate(2px, 2px); box-shadow: 0 0 0 1.5px #141414 !important; }
 .levels button { border-radius: 4px !important; font-family: var(--f) !important; }
 .levels button.on, .levels button[aria-pressed="true"] { background: #141414 !important; color: #FFFFFF !important; }
@@ -135,16 +135,20 @@ body { background: #FFFFFF; }
 header { background: transparent; }
 .strip, .rows, #q { border-radius: 2px !important; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #9E9D97 !important; }
 #q { border-radius: 0 !important; }
-#q:focus { box-shadow: 0 0 0 1.5px #141414, 0 0 0 4.5px var(--mustard), 3px 3px 0 #9E9D97 !important; }
+#q:focus { box-shadow: 0 0 0 1.5px #141414, 0 0 0 4.5px #EAE9E4, 3px 3px 0 #9E9D97 !important; }
 .strip.g { box-shadow: none !important; }
 a.hr { border-top: 1px solid #141414 !important; }
 a.hr:first-child { border-top: 0 !important; }
 a.hr:hover { background: var(--hover) !important; }
-.hr .fav { box-shadow: 0 0 0 1.2px #141414; }
-.hr.gone .fav { box-shadow: none; }
+.hr .fav { box-shadow: none; }
+a.hr.gone .fav { border: 0; width: 8px; height: 8px; background: var(--yarn); box-shadow: none; }   /* dots: no outline */
 .yr .bar { background: #141414 !important; opacity: .55; }
 .years { border-bottom: 1.5px solid #141414 !important; }
 .trails li, .moments li { border-top: 1px solid #141414 !important; }
+/* minimal: the links followed are a thin black line with their words in grey; red only for what dangled */
+.fuzz { display: none !important; }
+.strand { stroke: #141414 !important; stroke-width: 1.2 !important; filter: none !important; }
+.via { color: #5C5C58 !important; }
 </style>
 </head>
 <body>

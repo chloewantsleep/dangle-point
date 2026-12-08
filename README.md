@@ -7,7 +7,7 @@ It was made for *Parts of Speech: Reimagining Computing through Verbs* (Harvard 
 
 **Try it in your browser: [chloewantsleep.github.io/dangle-point](https://chloewantsleep.github.io/dangle-point/)** (a demo with pictures of a few real pages; nothing to install). The full browser runs as an app: see [Running it](#running-it).
 
-![The home page: DANGLE hangs slack from the red yarn, POINT is pulled taut to an arrow; History hangs at the right](docs/screenshots/home.jpg)
+![The home page: a search box in the middle; History hangs at the right](docs/screenshots/home.jpg)
 
 ---
 
@@ -19,8 +19,10 @@ The web is full of them. A bookmark, a link in a paper, a tab left open: each on
 
 Dangle Point makes the two verbs visible:
 
-- **point**: every link you follow is drawn as red yarn from the page you were on to the page it led to.
-- **dangle**: when an address leads nowhere, its card loses a pin, hangs crooked, and finally falls to the floor and fades away. The yarn still points to the empty place where it was.
+- **point**: every link you follow is drawn as a thin line from the page you were on to the page it led to.
+- **dangle**: when an address leads nowhere, its card turns red, falls to the floor and fades away. A red dashed outline stays where it was, and the line still points there.
+
+Red means one thing only: something dangled.
 
 The project has two halves:
 
@@ -30,7 +32,7 @@ The project has two halves:
 | **The extension** ([`extension/`](extension/)) | A Chrome extension: the useful half, to bring the same ideas into everyday browsing. |
 | **The web demo** ([`web/`](web/)) | The browser as a web page, with pictures of a few real pages: [try it](https://chloewantsleep.github.io/dangle-point/). |
 
-The browser is drawn as an old desktop computer (white paper, thin black lines, pinstriped title bars, red yarn). The first version, drawn like Chrome, is kept on the [`chrome-style`](https://github.com/chloewantsleep/dangle-point/tree/chrome-style) branch.
+The browser is drawn as an old desktop computer, in black and white (white paper, thin black lines, pinstriped title bars); red is kept for what dangled. The first version, drawn like Chrome, is kept on the [`chrome-style`](https://github.com/chloewantsleep/dangle-point/tree/chrome-style) branch.
 
 ---
 
@@ -38,26 +40,26 @@ The browser is drawn as an old desktop computer (white paper, thin black lines, 
 
 ### Home
 
-The logo is one length of red yarn: **DANGLE** hangs slack off it and swings, **POINT** is threaded on it pulled taut, ending in an arrow. Under it is a search box. When it is empty, questions roll through it, like *What happened to Google Reader?* or *Where did GeoCities go?*. Click one to ask it. **History** sits inside the box, next to **Search**.
+Just a search box in the middle of the page. When it is empty, questions roll through it, like *What happened to Google Reader?* or *Where did GeoCities go?*. Click one to ask it.
 
 In the bottom-left corner, **Proposal of Dangle Point** opens the project's proposal and critical position (also in [`docs/proposal.md`](docs/proposal.md)), and **Design system** opens this repository.
 
 ### Bookmarks that decay
 
-A bookmark folder opens as a length of yarn dropping from the bookmarks bar, with each bookmark threaded on it like a card.
+A bookmark folder opens as a thread dropping from the bookmarks bar, with each bookmark threaded on it like a card.
 
 - **Green**: still there.
-- **Orange**: moved; it still points somewhere, just not where it did. These hang on a fork of the yarn, a little crooked.
+- **Orange**: moved; it still points somewhere, just not where it did. These hang on a fork of the thread, a little crooked.
 - **Grey**: not sure.
-- **Red**: points at nothing. These slip off the yarn, decay by how many years it has been since the Wayback Machine last saw anything there, and fall to the floor.
+- **Red**: points at nothing. These slip off the thread, decay by how many years it has been since the Wayback Machine last saw anything there, and fall to the floor.
 
 ### History: one card, three views
 
 ![The History side panel, updating as links are followed](docs/screenshots/side-panel.jpg)
 
-History is always open as a side panel at the right of the window, hung from the round **History** button on a yarn. It updates as you browse: each page you reach, which link led there (`← "via"`, `typed`, `new tab`), how often it turns up (`×N`), and what you did on it. Pages that lead nowhere turn into red dashed cards.
+History is always open as a side panel at the right of the window, hung from the round **History** button on a thread. It updates as you browse: each page you reach, which link led there (`← "via"`, `typed`, `new tab`), how often it turns up (`×N`), and what you did on it. Pages that lead nowhere turn red.
 
-**Expand to all** (or the History button, **H**, or History on the home page) grows the side panel into a big card over the window; its cards fly to the same pages there, and closing shrinks it back. The same history can be read three ways, switched at the bottom right, each with a **Key** at the bottom left:
+**Expand to all** (or the History button, or **H**) grows the side panel into a big card over the window, and the History button turns black while it is open; its cards fly to the same pages there, and closing shrinks it back. List and Web are white on black. Every page card says how it was reached: a solid line for a page you typed or opened (green dot), a dashed line for a page reached by a link (yellow dot), and a filled red card for a page that dangled. The same history can be read three ways, switched at the bottom right, each with a **Key** at the bottom left:
 
 ![List: every sitting is a trail; pages hang from the page whose link led to them](docs/screenshots/history-list.jpg)
 
@@ -67,33 +69,33 @@ It opens on the newest part: the visitor's own trail (*YOU · TODAY*). Click any
 
 ![Web: each page once, and the ways between them](docs/screenshots/history-web.jpg)
 
-**Web**: each page appears once, and the yarn between two pages gets thicker the more often that way was followed. Dashed yarn means the way always led nowhere. The first time it opens, a cursor shows that the timeline at the bottom can be dragged.
+**Web**: each page appears once, and the line between two pages gets thicker the more often that way was followed. A red dashed line means the way always led nowhere. The first time it opens, a cursor shows that the timeline at the bottom can be dragged.
 
 ![Page: the same history as a page you can read and search](docs/screenshots/history-page.jpg)
 
-**Page**: the same history as a page you can read and search: pages per year (a red dot marks each time a bookmark led nowhere), the most recent trails as strips on yarn, when each bookmark stopped pointing, and every page, newest first.
+**Page**: the same history as a page you can read and search: pages per year (a red dot marks each time a bookmark led nowhere), the most recent trails as strips on a thread, when each bookmark stopped pointing, and every page, newest first.
 
 Each view remembers where you left it while the card is open, so switching back and forth doesn't lose your place.
 
 ### What dangles, falls
 
-In all three views, a page that led nowhere lets go **once it is on screen**: it tips off its pin, falls to the floor of the view, bounces once, lies there for a moment, and fades away over about eighteen seconds. An empty dashed outline stays where it was, and the yarn still points there. Anything off screen waits until you look at it.
+In all three views, a page that led nowhere lets go **once it is on screen**: the red card tips, falls to the floor of the view, bounces once, lies there for a moment, and fades away over about eighteen seconds. A red dashed outline stays where it was, with its name faintly in it, and the line still points there. Anything off screen waits until you look at it.
 
 Closing a tab works the same way: the tab lets go of the tab bar at one corner, then falls and is gone.
 
 ### Nothing at this address
 
-![Nothing at this address: the source card has fallen; the yarn points at the error](docs/screenshots/gone.jpg)
+![Nothing at this address: the source card has fallen; the line points at the error](docs/screenshots/gone.jpg)
 
-When an address leads nowhere, the page shows the pointer itself: the card it came from (the search page, the page with the link, or the address bar), a red yarn to the address, and the address turning into its error (404, 403, *no server answers here*). Then the source card's line goes dashed, it loses its pin, and it falls. One folded line tells how often you reached the page before it went, and **Copies left** opens your own kept copy or the Wayback Machine's last.
+When an address leads nowhere, the page shows the pointer itself: the card it came from (the search page, the page with the link, or the address bar), a line to the address, and the address turning into its error (404, 403, *no server answers here*). Then the source card's line goes dashed, it loses its pin, and it falls. One folded line tells how often you reached the page before it went, and **Copies left** opens your own kept copy or the Wayback Machine's last.
 
 ### Profile and the Wayback Machine
 
-<img src="docs/screenshots/profile.jpg" alt="The profile card, hung from the avatar" width="49%"> <img src="docs/screenshots/bookmarks.jpg" alt="A bookmark folder opened as a length of yarn" width="49%">
+<img src="docs/screenshots/profile.jpg" alt="The profile card, hung from the avatar" width="49%"> <img src="docs/screenshots/bookmarks.jpg" alt="A bookmark folder opened as a thread of cards" width="49%">
 
 The profile hangs from the avatar by one corner. Each count opens what it counts: **All Bookmarks**, **Browsing History**, and the **Wayback Machine**.
 
-The Wayback Machine page is the visitor's own archive: pages kept while they were still there (**Keep a copy**, saved as MHTML files in `~/Downloads/Dangle Point/`), pinned up like the home page. A page that has since gone still has its copy here, but its print has lost a pin and swings.
+The Wayback Machine page is the visitor's own archive: pages kept while they were still there (**Keep a copy**, saved as MHTML files in `~/Downloads/Dangle Point/`), pinned on threads. A page that has since gone still has its copy here, but its print has lost a pin and swings.
 
 ---
 
@@ -155,7 +157,7 @@ The extension brings Dangle Point into an ordinary browser, drawn the same way a
 
 - **History in the side panel**: click the toolbar icon. As in the browser, a card hung on a pin: **TODAY**, each page under the page whose link led to it (`← "via"`, `typed`, `new tab`, `×N`), what you did on it on a grey thread, and the days before folded below. It updates as you browse.
 - **Expand to all**: History, all of it, in a tab, with the browser's own **List**, **Web** and **Page** views and their **Key**.
-- **Nothing at this address**: when an address leads nowhere, the pointer itself instead of Chrome's error page: the page it came from, a red yarn to the address, the source card falling, and **Copies left** (your copy, or the Wayback Machine's last). A page whose server answers 404 gets the same, laid over it, with a button to see the site's own page.
+- **Nothing at this address**: when an address leads nowhere, the pointer itself instead of Chrome's error page: the page it came from, a line to the address, the source card falling, and **Copies left** (your copy, or the Wayback Machine's last). A page whose server answers 404 gets the same, laid over it, with a button to see the site's own page.
 - **Hover a link** and a card drops from it: *still there*, *moved*, *dangling* or *locked*, without opening it.
 - **Keep a copy**: a private archive of pages, saved while they are still there.
 - **Fading**: tabs you don't look at move into a grey "Fading" group, and can optionally be let go.
