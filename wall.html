@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wall</title>
+<style>
+/* The web I made, as a wall. Each page is one strip of paper, pinned up once, however often it was visited . Each way from one page to another that was ever followed is
+   red yarn between them: the more often it was followed, the thicker. A page that led nowhere any more is an
+   empty dashed strip. The bar of months at the bottom picks which stretch of time is on the wall; everything
+   outside it fades back. Pinch or scroll to zoom; drag to move about.
+   (The earlier version, the trails laid out by year, is kept as wall.trails-version.html.) */
+:root { --wall: #FFFFFF; --ink: #1B1B1D; --muted: #6B6B70; --yarn: #A8182C; --line: #E3E3E6;
+  --f: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --wall: #1A1B1E; --ink: #E8E8EA; --muted: #9A9AA2; --yarn: #D23A4E; --line: #33343A; color-scheme: dark; } }
+:root[data-theme="dark"] { --wall: #1A1B1E; --ink: #E8E8EA; --muted: #9A9AA2; --yarn: #D23A4E; --line: #33343A; color-scheme: dark; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--wall); color: var(--ink); font: 12.5px/1.4 var(--f); user-select: none; -webkit-user-select: none; }
+canvas { position: fixed; left: 0; top: 0; width: 100%; height: calc(100% - 48px); cursor: grab; touch-action: none; }
+canvas.drag { cursor: grabbing; }
+canvas.on { cursor: pointer; }
+.hud { position: fixed; z-index: 2; left: 0; top: 0; padding: 14px 16px 8px; background: var(--wall); display: flex; align-items: baseline; gap: 14px; pointer-events: none; }
+.hud b { font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+.hud .stats { position: static; background: none; padding: 0; margin-left: 4px; }
+.hud span { color: var(--muted); font-size: 12px; }
+.hud em { font-style: normal; color: var(--yarn); }
+.stats { position: fixed; left: 16px; bottom: 58px; display: flex; gap: 16px; color: var(--muted); font-size: 12px; pointer-events: none; background: var(--wall); padding: 4px 6px 4px 0; }
+.stats span { display: inline-flex; align-items: center; gap: 6px; }
+.stats i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.ctl { position: fixed; right: 16px; top: 12px; display: flex; gap: 6px; }
+.ctl button, .quick button { height: 30px; min-width: 30px; padding: 0 9px; border: 0; border-radius: 6px; background: var(--wall); color: var(--ink); font: 500 13px/1 var(--f); cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 8px 16px -10px rgba(0,0,0,.4); }
+.ctl button:hover, .quick button:hover { background: color-mix(in srgb, var(--ink) 6%, var(--wall)); }
+.quick button.on { background: var(--ink); color: var(--wall); }
+.ctl .x { margin-left: 8px; font-size: 15px; }
+.tip { position: fixed; z-index: 5; max-width: 340px; padding: 8px 11px 9px; background: var(--wall); pointer-events: none; display: none;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 12px 24px -12px rgba(0,0,0,.45); border-radius: 6px; font-size: 11.5px; color: var(--muted); }
+.tip { color: color-mix(in srgb, var(--muted) 75%, var(--wall)); }
+.tip > b { display: block; color: var(--ink); font-size: 13.5px; font-weight: 650; }
+.tip .u { overflow-wrap: anywhere; margin: 1px 0 8px; font-size: 10.5px; }
+.tip .st { color: var(--muted); }
+.tip .st b { color: var(--ink); font-weight: 650; }
+.tip .lb { margin-top: 7px; font-size: 9.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+.tip i { display: block; font-style: normal; color: var(--ink); font-size: 12px; font-weight: 500; line-height: 1.4; }
+.tip em { display: block; margin-top: 7px; }
+.tip em { font-style: normal; color: var(--yarn); }
+.tip.pinned { pointer-events: auto; }
+.tip .go { display: none; margin-top: 8px; padding: 5px 10px; border: 0; border-radius: 6px; background: var(--ink); color: var(--wall); font: 500 11.5px var(--f); cursor: pointer; }
+.tip.pinned .go { display: inline-block; }
+.tip .x2 { display: none; float: right; margin: -4px -6px 0 8px; border: 0; background: none; color: var(--muted); font-size: 14px; cursor: pointer; }
+.tip.pinned .x2 { display: block; }
+/* the bar of months: how much was opened each month; drag across it (or click a month) to choose what's on the wall */
+.time { position: fixed; left: 0; right: 0; bottom: 0; height: 48px; box-sizing: border-box; padding: 6px 16px 16px; border-top: 1px solid var(--line); background: var(--wall);
+  display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: end; }
+.quick { display: none; }
+.quick button { height: 26px; font-size: 12px; }
+.range { grid-column: 1; grid-row: 1 / span 2; font-size: 12px; font-weight: 500; color: var(--ink); white-space: nowrap; align-self: center; min-width: 110px; }
+.bars { grid-column: 2; grid-row: 1 / span 2; position: relative; height: 24px; display: flex; align-items: flex-end; gap: 1px; cursor: ew-resize; touch-action: none; }
+.bars .m { position: relative; flex: 1; min-width: 1px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.bars .m { align-items: center; }
+.bars .m i { display: block; width: 3px; background: var(--muted); opacity: .35; border-radius: 6px 1px 0 0; }   /* thin columns */
+.bars .m.on i { background: var(--yarn); opacity: 1; }
+.bars .m u { position: absolute; left: 50%; top: 0; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: var(--yarn); }
+.bars .m.yr { border-left: 1px solid var(--line); }
+.bars .m.yr::after { content: attr(data-y); position: absolute; left: 3px; bottom: -13px; font-size: 9.5px; color: var(--muted); }
+.bars .sel { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--yarn) 8%, transparent); pointer-events: none; border-left: 1.5px solid var(--yarn); border-right: 1.5px solid var(--yarn); }
+/* where you are: near (your own trail) · trails (the years) · web (each page once). Zoom moves between them. */
+.levels { position: fixed; right: 16px; bottom: 58px; z-index: 3; display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--wall); box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 8px 16px -10px rgba(0,0,0,.35); }
+.levels button { border: 0; background: none; padding: 4px 9px; font: 500 11.5px var(--f); color: var(--muted); cursor: pointer; border-radius: 6px; }
+.levels button.on { background: var(--ink); color: var(--wall); }
+.levels button:disabled { opacity: .35; cursor: default; }
+body { transition: opacity .28s; }
+body.leaving { opacity: 0; }
+/* nothing shows until it is drawn where it should be (no glimpse of the default place on the way back) */
+body:not(.ready) { opacity: 0; }
+
+/* ===== retro desktop style (layout unchanged) ===== */
+:root, :root:not([data-theme="light"]) { --wall: #FFFFFF; --page: #FFFFFF; --paper: #FFFFFF; --card: #FFFFFF; --ink: #141414; --muted: #5C5C58; --line: #141414;
+  --grid: #CFCEC7; --mustard: #F4CF47; --hover: #EAE9E4; --accent: #141414; color-scheme: light;
+  --f: Geneva, "Helvetica Neue", Arial, sans-serif; --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; }
+body { font-family: var(--f); }
+.ctl button, .levels, #more, .back { border-radius: 6px !important; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #141414 !important; }
+.ctl button:hover, #more:hover { background: var(--hover) !important; }
+.ctl button:active { transform: translate(2px, 2px); box-shadow: 0 0 0 1.5px #141414 !important; }
+.levels button { border-radius: 4px !important; font-family: var(--f) !important; }
+.levels button.on, .levels button[aria-pressed="true"] { background: #141414 !important; color: #FFFFFF !important; }
+.levels button:not(.on):hover { background: var(--hover); color: #141414; }
+.tip, .htip { border-radius: 0 !important; box-shadow: 0 0 0 1.5px #141414, 4px 4px 0 #9E9D97 !important; }
+.tip .go { border-radius: 6px; }
+.time { border-top: 1.5px solid #141414 !important; }
+.hud b { font-weight: 700; }
+.hud, .stats { background: transparent !important; }
+
+/* the key: what each kind of line and card means (open by default; click its title to fold it away) */
+.legend { position: fixed; left: 16px; bottom: 58px; z-index: 3; max-width: 300px; background: #FFFFFF; color: #141414; font: 11px/1.35 var(--f);
+  box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #9E9D97; user-select: none; }
+.legend summary { list-style: none; cursor: pointer; padding: 5px 9px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; font-size: 10px; color: #5C5C58; }
+.legend summary::-webkit-details-marker { display: none; }
+.legend summary::after { content: ' ▾'; }
+.legend:not([open]) summary::after { content: ' ▸'; }
+.legend ul { list-style: none; margin: 0; padding: 2px 9px 8px; display: grid; gap: 5px; }
+.legend li { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 8px; }
+.legend svg { width: 30px; height: 14px; overflow: visible; }
+/* the key arrives after the card: it drops in from below the view switch's line, tips, and settles; its rows follow */
+body.ready .legend { animation: lg-in .7s cubic-bezier(.3,1.4,.5,1) .55s both; transform-origin: 20px 100%; }
+body.ready .legend li { animation: lg-row .32s ease-out both; }
+body.ready .legend li:nth-child(1) { animation-delay: .85s; } body.ready .legend li:nth-child(2) { animation-delay: .93s; }
+body.ready .legend li:nth-child(3) { animation-delay: 1.01s; } body.ready .legend li:nth-child(4) { animation-delay: 1.09s; }
+body.ready .legend li:nth-child(5) { animation-delay: 1.17s; }
+@keyframes lg-in { 0% { opacity: 0; transform: translateY(24px) rotate(-3deg); } 60% { opacity: 1; transform: translateY(-3px) rotate(1deg); } 100% { transform: none; } }
+@keyframes lg-row { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { body.ready .legend, body.ready .legend li { animation: none; } }
+
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .legend { background: #26272B; color: #E8E8EA; } }
+
+/* the timeline guide: a cursor that drags, a band that follows it, a note above */
+.tg-band { position: absolute; top: 0; bottom: 0; pointer-events: none; border: 1.5px dashed var(--yarn); background: color-mix(in srgb, #141414 6%, transparent); box-sizing: border-box; }
+.tg-cur { position: absolute; left: 0; top: 0; z-index: 2; width: 16px; height: 19px; pointer-events: none; filter: drop-shadow(1px 1.5px 0 rgba(0,0,0,.25)); }
+.tg-note { position: absolute; bottom: calc(100% + 12px); z-index: 2; padding: 5px 9px; white-space: nowrap; pointer-events: none; background: #FFFFFF; color: #141414;
+  font: 11px Geneva, "Helvetica Neue", Arial, sans-serif; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #9E9D97; }
+/* the timeline is ink, not red (red stays for the yarn on the wall) */
+.bars .m.on i { background: #141414; }
+.bars .m u { background: #141414; }
+.bars .sel { background: color-mix(in srgb, #141414 6%, transparent); border-left-color: #141414; border-right-color: #141414; }
+.tg-band { border-color: #141414; }
+/* the title gets its own row above the graph: a white band, so cards never sit under "History" */
+.hud { left: 0 !important; right: 0; top: 0 !important; height: 48px; padding: 0 16px !important; box-sizing: border-box; align-items: center !important; z-index: 2;
+  background: #FFFFFF !important; border-bottom: 1.5px solid #141414; }
+.hud b { font-size: 18px; }
+.ctl { top: 9px !important; z-index: 3; }
+/* ===== List / Web in the dark: black wall, white type; the lines between pages are pale; red only for what dangled ===== */
+:root, :root:not([data-theme="light"]) { --wall: #111111; --page: #111111; --paper: #1C1C1C; --card: #1C1C1C; --ink: #F2F2EE; --muted: #9A9A96; --line: #F2F2EE;
+  --yarn: #E5483B; --link: #CFCFCA; --thread: #8A8A86; --shadow: #3A3A38; --hover: #2E2E2C; color-scheme: dark; }
+.hud { background: #111111 !important; border-bottom: 0 !important; }
+.ctl button, #more, .back { background: #1C1C1C !important; color: #F2F2EE !important; box-shadow: 0 0 0 1.5px #F2F2EE, 3px 3px 0 #3A3A38 !important; }
+.ctl button:hover, #more:hover { background: #2E2E2C !important; }
+.ctl button:active { box-shadow: 0 0 0 1.5px #F2F2EE !important; }
+.levels { background: #1C1C1C !important; box-shadow: 0 0 0 1.5px #F2F2EE, 3px 3px 0 #3A3A38 !important; }
+.levels button { color: #9A9A96; }
+.levels button.on, .levels button[aria-pressed="true"] { background: #F2F2EE !important; color: #111111 !important; }
+.levels button:not(.on):hover { background: #2E2E2C; color: #F2F2EE; }
+.tip, .htip { background: #1C1C1C !important; box-shadow: 0 0 0 1.5px #F2F2EE, 4px 4px 0 #3A3A38 !important; }
+.tip .go { background: #F2F2EE; color: #111111; }
+.legend { background: #1C1C1C !important; color: #F2F2EE !important; box-shadow: 0 0 0 1.5px #F2F2EE, 3px 3px 0 #3A3A38 !important; }
+.legend summary { color: #9A9A96 !important; }
+.time { background: #111111 !important; border-top-color: #F2F2EE !important; }
+.bars .m.on i { background: #F2F2EE; }
+.bars .m u { background: var(--yarn); }   /* a month with something that dangled: red */
+.bars .m i { background: #9A9A96; }
+.bars .m.yr { border-left-color: #3A3A38; }
+.bars .sel { background: color-mix(in srgb, #F2F2EE 8%, transparent); border-left-color: #F2F2EE; border-right-color: #F2F2EE; }
+.tg-band { border-color: #F2F2EE; background: color-mix(in srgb, #F2F2EE 8%, transparent); }
+.tg-note { background: #1C1C1C !important; color: #F2F2EE !important; box-shadow: 0 0 0 1.5px #F2F2EE, 3px 3px 0 #3A3A38 !important; }
+.stats i.k-pt, .stats i.k-dp, .stats i.k-dd { width: 8px; height: 8px; border-radius: 50%; border: 0; }   /* the same dots as on the cards */
+.stats i.k-pt { background: var(--alive); }
+.stats i.k-dp { background: var(--moved); }
+.stats i.k-dd { background: #FF2D1F; }
+:root { --hot: #FF2D1F; --alive: #5BC98F; --moved: #E5B04A; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud" id="hud"></div>
+<div class="ctl"><button id="fit" title="See everything">Fit</button><button class="x" id="close" title="Close (Esc)">×</button></div>
+<div class="tip" id="tip"></div>
+<div class="stats" id="stats"></div>
+<details class="legend" id="legend" open><summary>Key</summary><ul><li><svg viewBox="0 0 30 14"><rect x="3" y="2" width="24" height="10" fill="#3A3A38" transform="translate(1.5 1.5)"/><rect x="3" y="2" width="24" height="10" fill="#1C1C1C" stroke="#F2F2EE" stroke-width="1"/></svg><span>page visited</span></li><li><svg viewBox="0 0 30 14"><rect x="3" y="2" width="24" height="10" fill="#3A3A38" transform="translate(1.5 1.5)"/><rect x="3" y="2" width="24" height="10" fill="#1C1C1C" stroke="#F2F2EE" stroke-width="1" stroke-dasharray="3 2"/></svg><span>page reached by a link</span></li><li><svg viewBox="0 0 30 14"><path d="M1 7 C 10 3, 20 11, 29 7" fill="none" stroke="#CFCFCA" stroke-width="1.5"/></svg><span>page source</span></li><li><svg viewBox="0 0 30 14"><path d="M1 4 C 10 1, 20 7, 29 4" fill="none" stroke="#CFCFCA" stroke-width=".75"/><path d="M1 11 C 10 8, 20 14, 29 11" fill="none" stroke="#CFCFCA" stroke-width="2"/></svg><span>frequently sourced</span></li><li><svg viewBox="0 0 30 14"><path d="M1 7 C 10 3, 20 11, 29 7" fill="none" stroke="#E5483B" stroke-width="1.5" stroke-dasharray="4 3"/></svg><span>source dangled</span></li><li><svg viewBox="0 0 30 14"><rect x="1" y="2" width="12" height="10" fill="#FF2D1F"/><rect x="17.5" y="2.5" width="11" height="9" fill="none" stroke="#E5483B" stroke-width="1" stroke-dasharray="2.5 1.5"/></svg><span>dangled page · where it was, after it dropped</span></li></ul></details>
+<div class="levels" id="levels"><button id="lvNear" hidden></button><button id="lvTrails" title="Every visit, year by year">List</button><button class="on" title="Each page once, and the ways between them">Web</button><button id="lvPage" title="Every page, newest first, as a page you can search">Page</button></div>
+<div class="time">
+  <div class="quick" id="quick"></div>
+  <div class="bars" id="bars"></div>
+  <div class="range" id="range"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const tell = (m) => { try { parent.postMessage(m, '*'); } catch (e) {} };
+let DPR = devicePixelRatio || 1, W = 0, H = 0;
+const css = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const rnd = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
+const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; };
+const keyOf = (u) => String(u).split('#')[0].replace(/\/$/, '');
+const hostOf = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } catch (e) { return u; } };
+const short = (t, n) => (t = String(t || '')).length > n ? t.slice(0, n - 1) + '…' : t;
+const mon = (ms) => new Date(ms).toLocaleDateString([], { month: 'short', year: 'numeric' });
+
+const SH = 30, F_T = '600 13px Geneva, "Helvetica Neue", Arial, sans-serif', F_S = '10.5px Geneva, "Helvetica Neue", Arial, sans-serif';
+let V = [], N = [], byKey = new Map(), L = [], world = { x0: 0, y0: 0, x1: 1, y1: 1 };
+let range = { from: -Infinity, to: Infinity };
+
+function build(visits) {
+  V = visits.filter(v => /^https?:/.test(v.url)).sort((a, b) => a.born - b.born);
+  const byId = new Map(V.map(v => [v.id, v]));
+  // one strip per page (address)
+  for (const v of V) {
+    const k = keyOf(v.url);
+    if (!byKey.has(k)) { const n = { k, url: v.url, title: '', vs: [] }; byKey.set(k, n); N.push(n); }
+    const n = byKey.get(k); n.vs.push(v); v.n = n;
+    if (v.status !== 'gone' && v.title && !/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(v.title)) n.title = v.title;
+  }
+  N.forEach(n => { if (!n.title) n.title = hostOf(n.url) + (new URL(n.url).pathname.length > 1 ? new URL(n.url).pathname : ''); n.title = n.title.replace(/ - (Wikipedia|GitHub|YouTube)$/, '').replace(/ - Google Search$/, ' (search)'); });
+  // two pages with the same name (a site, and the Wikipedia article about it): say which is which
+  const seen = new Map(); N.forEach(n => seen.set(n.title, (seen.get(n.title) || 0) + 1));
+  N.forEach(n => { if (seen.get(n.title) > 1) n.title += /wikipedia\.org/.test(n.url) ? ' (Wikipedia)' : ' (' + hostOf(n.url) + ')'; });
+  // the ways between pages: every time a link on one led to the other
+  const lm = new Map();
+  for (const v of V) {
+    if (v.how !== 'link') continue;
+    const f = byId.get(v.from); if (!f) continue;
+    const a = f.n, b = v.n; if (a === b) continue;
+    const k = a.k + '\n' + b.k;
+    if (!lm.has(k)) lm.set(k, { a, b, ts: [], gone: [] });
+    const l = lm.get(k); l.ts.push(v.born); l.gone.push(v.status === 'gone');
+  }
+  L = [...lm.values()];
+  L.forEach(l => { const r = rnd(hash(l.a.k + l.b.k)); l.ph = r() * 6.28; l.bend = (r() - .5) * 60; });
+  // the paper
+  ctx.font = F_T;
+  for (const n of N) {
+    const r = rnd(hash(n.k));
+    n.w = Math.min(230, ctx.measureText(n.title).width + 26);
+    n.tear = tear(n.w, SH, r); n.rot = 0;
+    n.layers = [];
+    for (let i = 1; i <= 4; i++) { const w = n.w * (.84 + r() * .2); n.layers.push({ w, ox: (r() - .5) * 12, oy: i * 3.4, rot: (r() - .5) * .08, tear: tear(w, SH - 4, r) }); }
+  }
+  layout();
+}
+function tear(w, h) {
+  // a plain card, like the prints on the new-tab page: square, straight, no torn edges
+  return [[0, 0], [w, 0], [w, h], [0, h]];
+}
+
+// where each page is pinned: pulled toward the pages it is tied to (the more often, the harder), pushed off all others.
+// Laid out once, over all time, so the wall stays put while the stretch of time changes.
+function layout() {
+  const r = rnd(42), n = N.length;
+  const R = Math.sqrt(n) * 190;
+  N.forEach(a => { const t = r() * 6.283, d = Math.sqrt(r()) * R; a.x = Math.cos(t) * d * 1.5; a.y = Math.sin(t) * d; a.vx = a.vy = 0; });
+  const links = L.map(l => ({ a: l.a, b: l.b, w: Math.log2(1 + l.ts.length) }));
+  for (let it = 0; it < 500; it++) {
+    const cool = 1 - it / 500;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const a = N[i], b = N[j];
+      let dx = (b.x - a.x) * .6, dy = b.y - a.y;   // strips are wide: count sideways distance for less
+      const d2 = dx * dx + dy * dy + 1, d = Math.sqrt(d2), f = 70000 / d2;
+      dx /= d; dy /= d;
+      a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
+    }
+    for (const l of links) {
+      const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, d = Math.hypot(dx, dy) + .1, k = .0009 * l.w * (d - 320);
+      l.a.vx += dx / d * k * 60; l.a.vy += dy / d * k * 60; l.b.vx -= dx / d * k * 60; l.b.vy -= dy / d * k * 60;
+    }
+    for (const a of N) {
+      a.vx -= a.x * .0018; a.vy -= a.y * .0075;   // a wall: wider than tall
+      const m = 30 * cool + 1;
+      a.vx = Math.max(-m, Math.min(m, a.vx)); a.vy = Math.max(-m, Math.min(m, a.vy));
+      a.x += a.vx; a.y += a.vy; a.vx *= .5; a.vy *= .5;
+    }
+  }
+  // the odd page with no ways to anything drifts far off; bring it back to the edge of the rest
+  const qs = (arr, q) => arr.slice().sort((x, y) => x - y)[Math.floor(arr.length * q)];
+  const xl = qs(N.map(a => a.x), .03), xh = qs(N.map(a => a.x), .97), yl = qs(N.map(a => a.y), .03), yh = qs(N.map(a => a.y), .97);
+  N.forEach(a => { a.x = Math.max(xl - 120, Math.min(xh + 120, a.x)); a.y = Math.max(yl - 80, Math.min(yh + 80, a.y)); });
+  // no two strips over each other
+  for (let it = 0; it < 120; it++) {
+    let moved = false;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const a = N[i], b = N[j];
+      const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + 18, oy = Math.min(a.y + SH + 14, b.y + SH + 14) - Math.max(a.y, b.y) + 10;
+      if (ox > 0 && oy > 0) { moved = true; if (oy * 2.5 < ox) { const s = (a.y < b.y ? -1 : 1) * oy / 2; a.y += s; b.y -= s; } else { const s = (a.x < b.x ? -1 : 1) * ox / 2; a.x += s; b.x -= s; } }
+    }
+    if (!moved) break;
+  }
+  world = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (const a of N) { world.x0 = Math.min(world.x0, a.x - 30); world.y0 = Math.min(world.y0, a.y - 30); world.x1 = Math.max(world.x1, a.x + a.w + 30); world.y1 = Math.max(world.y1, a.y + SH + 40); }
+}
+
+// what's on the wall for the chosen stretch of time
+function applyRange() {
+  for (const n of N) {
+    const vs = n.vs.filter(v => v.born >= range.from && v.born <= range.to);
+    n.count = vs.length; n.goneNow = vs.length > 0 && vs.every(v => v.status === 'gone'); n.someGone = vs.some(v => v.status === 'gone');
+    n.layersN = 0;   // one plain card each (how often: in its card)
+  }
+  for (const l of L) {
+    let c = 0, g = 0;
+    l.ts.forEach((t, i) => { if (t >= range.from && t <= range.to) { c++; if (l.gone[i]) g++; } });
+    l.count = c; l.dead = c > 0 && g === c;
+  }
+  const on = N.filter(n => n.count), ways = L.filter(l => l.count);
+  const pages = V.filter(v => v.born >= range.from && v.born <= range.to);
+  const hud = $('hud'); [...hud.children].forEach(c => { if (c.id !== 'stats') c.remove(); });
+  const b = document.createElement('b'); b.textContent = 'History'; hud.append(b, $('stats'));
+  void on; void ways;
+  const st = $('stats'); st.innerHTML = '';
+  [['k-pt', pages.length + ' pointed'], ['k-dp', pages.filter(v => v.how === 'link').length + ' dangle-pointed'], ['k-dd', pages.filter(v => v.status === 'gone').length + ' dangled']].forEach(([c, t]) => {
+    const sp = document.createElement('span'); const i = document.createElement('i'); i.className = c; sp.append(i, t); st.append(sp);
+  });
+  kick(700);
+}
+
+// ---------- view ----------
+let cam = { x: 0, y: 0, s: 1 };
+const toWorld = (sx, sy) => ({ x: (sx - W / 2) / cam.s + cam.x, y: (sy - H / 2) / cam.s + cam.y });
+const fitS = () => Math.min((W - 60) / (world.x1 - world.x0), (H - 70) / (world.y1 - world.y0));
+function fit() { cam.s = fitS(); cam.x = (world.x0 + world.x1) / 2; cam.y = (world.y0 + world.y1) / 2 - 10 / cam.s; kick(); }
+function resize() { DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight - 48; cv.width = W * DPR; cv.height = H * DPR; kick(); }
+
+// paint only while something is moving
+let hov = null, T = 0, T0 = 0, until = 0, running = false;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function kick(ms = 450) { until = Math.max(until, performance.now() + ms); if (!running) { running = true; requestAnimationFrame(loop); } }
+// things that point at nothing let go: when one is on screen it tips off its pin, falls (fast, under gravity) to
+// the floor of the view, bounces once, lies there, and only then slowly fades away. Only what can be seen falls;
+// anything off screen waits until it is looked at. Its place stays, an empty dashed outline, the yarn still pointing there.
+const TIP = 1200, HOLD = 1500, FADE = 18000, falling = new Map(), fallen = new Set();
+function fallState(id, visible, drop, s) {
+  if (fallen.has(id)) return { done: true };
+  let f = falling.get(id);
+  if (!f) {
+    if (!visible || calm) return null;
+    const h = Math.abs(Math.sin(String(id).split('').reduce((a, c) => a + c.charCodeAt(0), 0) * 12.9898)) % 1;
+    f = { t0: performance.now(), D: Math.max(0, drop), lie: (h - .5) * 9, tf: Math.round(320 + Math.sqrt(Math.max(0, drop) * s) * 24) };
+    falling.set(id, f);
+  }
+  const el = performance.now() - f.t0, tl = TIP + f.tf, tb = tl + 320, tfade = tb + HOLD, end = tfade + FADE;
+  if (el >= end) { falling.delete(id); fallen.add(id); return { done: true }; }
+  const R = Math.PI / 180;
+  if (el < TIP) { const k = 1 - Math.pow(1 - el / TIP, 3); return { th: 13 * k * R, dy: 0, a: 1 }; }
+  if (el < tl) { const k = (el - TIP) / f.tf; return { th: (13 + (f.lie - 13) * k) * R, dy: f.D * k * k, a: 1 }; }   // gravity: faster and faster
+  if (el < tb) { const k = (el - tl) / 320; return { th: f.lie * R, dy: f.D - Math.sin(k * Math.PI) * Math.min(14, f.D * .06), a: 1 }; }   // one bounce
+  const a = el < tfade ? 1 : 1 - (el - tfade) / FADE;
+  return { th: f.lie * R, dy: f.D, a: a * a * (3 - 2 * a) };   // lying on the floor, slowly going
+}
+// turning about its middle, but keeping its top left corner (the pin that held) where it was
+function pivot(w, h, th) { const c = Math.cos(th), sn = Math.sin(th); return { dx: -w / 2 + w / 2 * c - h / 2 * sn, dy: -h / 2 + w / 2 * sn + h / 2 * c }; }
+// after it has dropped: where it was stays as a red dashed outline, with its name faintly in it
+function ghostAt(x, y, w, h, s, yarn, label) {
+  ctx.save(); ctx.setLineDash([4 / s, 3 / s]); ctx.strokeStyle = yarn; ctx.lineWidth = 1 / s; ctx.globalAlpha *= .6; ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.stroke();
+  if (label && s * 12 > 5) {
+    ctx.setLineDash([]); ctx.globalAlpha *= .85; ctx.fillStyle = yarn; ctx.font = '10.5px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.textBaseline = 'middle';
+    let t = label; const mw = w - 22; if (ctx.measureText(t).width > mw) { while (t.length > 1 && ctx.measureText(t + '…').width > mw) t = t.slice(0, -1); t += '…'; }
+    ctx.fillText(t, x + 11, y + Math.min(h / 2, 14));
+  }
+  ctx.restore();
+}
+let glide = null;
+function glideTo(x, y, s, done) { glide = { x0: cam.x, y0: cam.y, s0: cam.s, x, y, s, t0: performance.now(), dur: 650, done }; kick(700); }
+function loop(now) {
+  T = now - T0;
+  let moving = false;
+  // the yarn: each length's middle is pulled toward where it would hang, with a little give
+  for (const l of L) {
+    const A = l.a, B = l.b, x1 = A.x + A.w / 2, y1 = A.y + SH / 2, x2 = B.x + B.w / 2, y2 = B.y + SH / 2;
+    const d = Math.hypot(x2 - x1, y2 - y1);
+    const tx = (x1 + x2) / 2 + l.bend, ty = (y1 + y2) / 2 + Math.min(90, d * .12) + (calm ? 0 : Math.sin(T * .0015 + l.ph) * 4);
+    if (l.cx == null) { l.cx = tx; l.cy = ty; l.vx = l.vy = 0; }
+    l.vx = (l.vx + (tx - l.cx) * .06) * .86; l.vy = (l.vy + (ty - l.cy) * .06 + .35) * .86;
+    l.cx += l.vx; l.cy += l.vy;
+    if (Math.abs(l.vx) + Math.abs(l.vy) > .08) moving = true;
+  }
+  if (glide) {
+    const k = Math.min(1, (now - glide.t0) / glide.dur), e = 1 - Math.pow(1 - k, 3);
+    cam.x = glide.x0 + (glide.x - glide.x0) * e; cam.y = glide.y0 + (glide.y - glide.y0) * e; cam.s = glide.s0 + (glide.s - glide.s0) * e;
+    moving = true;
+    if (k >= 1) { const d = glide.done; glide = null; if (d) d(); }
+  }
+  // fade each strip and each way toward what the stretch of time says
+  for (const n of N) { const want = n.count ? 1 : 0; n.a = n.a == null ? want : n.a + (want - n.a) * .16; if (Math.abs(n.a - want) > .01) moving = true; }
+  for (const l of L) { const want = l.count ? 1 : 0; l.al = l.al == null ? 0 : l.al + (want - l.al) * .14; if (Math.abs(l.al - want) > .01) moving = true; }
+  paint();
+  if (now < until || moving || falling.size) requestAnimationFrame(loop); else running = false;
+}
+
+function paint() {
+  const yarn = css('--yarn'), wall = css('--wall'), ink = css('--ink'), muted = css('--muted');
+  const hot = css('--hot') || '#FF2D1F';
+  const dk = wall.toLowerCase() !== '#ffffff', paperC = css('--paper') || (dk ? '#2A2B30' : '#FFFFFF');
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = wall; ctx.fillRect(0, 0, W, H);
+  const s = cam.s;
+  ctx.setTransform(DPR * s, 0, 0, DPR * s, DPR * (W / 2 - cam.x * s), DPR * (H / 2 - cam.y * s));
+  const focus = hov;
+  const tied = (n) => focus && (n === focus || L.some(l => l.count && ((l.a === focus && l.b === n) || (l.b === focus && l.a === n))));
+
+  // the ways between pages: red yarn, as thick as it was followed often, swaying a little while anything moves
+  ctx.lineCap = 'round';
+  for (const l of L) {
+    const alpha = l.al || 0;
+    if (alpha < .01) continue;
+    const A = l.a, B = l.b;
+    const x1 = A.x + A.w / 2, y1 = A.y + SH / 2, x2 = B.x + B.w / 2, y2 = B.y + SH / 2;
+    const on = focus && (A === focus || B === focus);
+    const d = Math.hypot(x2 - x1, y2 - y1), sway = calm ? 0 : Math.sin(T * .0015 + l.ph) * 4;
+    const mx = l.cx, my = l.cy; void d; void sway;
+    ctx.globalAlpha = alpha * (focus ? (on ? .95 : .08) : .55);
+    ctx.strokeStyle = l.dead ? yarn : (css('--link') || yarn);   // red only where it dangled
+    ctx.lineWidth = Math.min(1.5, (.75 + Math.log2(1 + l.count) * .12) * (on ? 1.3 : 1)) / s;   // screen px: .75 up to 1.5, never more
+    if (l.dead) ctx.setLineDash([6 / s, 4 / s]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.globalAlpha = 1;
+
+  // the pages
+  const strip = (t, w, h, rot, x, y, dashed) => {
+    ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(rot); ctx.translate(-w / 2, -h / 2);
+    ctx.beginPath(); ctx.roundRect(0, 0, w, h, Math.min(2, h / 4));   // a card: a thin black line, a hard grey shadow
+    // three kinds: a page (solid white line), a page reached by a link (dashed white line), a page that dangled (filled red)
+    const fillC = dashed === true ? hot : paperC;
+    ctx.save(); ctx.shadowColor = css('--shadow') || '#9E9D97'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = Math.max(1.5, 4 * Math.min(1, s)) * DPR; ctx.fillStyle = fillC; ctx.fill(); ctx.restore();
+    ctx.fillStyle = fillC; ctx.fill();
+    if (dashed !== true) { if (dashed === 'link') ctx.setLineDash([4 / s, 3 / s]); ctx.strokeStyle = ink; ctx.lineWidth = 1.2 / s; ctx.stroke(); ctx.setLineDash([]); }
+  };
+  const fitT = (t, maxW) => { if (ctx.measureText(t).width <= maxW) return t; while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; };
+  const read = s * 13 > 5;
+  const linked = new Set(L.filter(l => l.count).map(l => l.b));   // reached by a link at least once: dashed
+  for (const n of N) {
+    const a = n.a == null ? 1 : n.a;
+    const fade = .12 + .88 * a;                 // outside the stretch of time: still there, faintly
+    const dim = focus && !tied(n) ? .3 : 1;
+    ctx.globalAlpha = fade * dim;
+    for (let i = n.layersN - 1; i >= 0; i--) { const Ly = n.layers[i]; strip(Ly.tear, Ly.w, SH - 4, Ly.rot, n.x + Ly.ox, n.y + Ly.oy, false); ctx.restore(); }
+    let fx = n.x, fy = n.y, fr = n.rot;
+    if (n.goneNow) {
+      const sx = (n.x - cam.x) * s + W / 2, sy = (n.y - cam.y) * s + H / 2;
+      const F = fallState(n.k, a > .9 && s > .3 && !pinned && sx + n.w * s > 0 && sx < W && sy + SH * s > 0 && sy < H, (H - 10 - sy) / s - SH, s);
+      if (F) {
+        const a0 = ctx.globalAlpha; ghostAt(n.x, n.y, n.w, SH, s, yarn, n.title);
+        if (F.done) { ctx.globalAlpha = 1; continue; }
+        const q = pivot(n.w, SH, F.th); fx = n.x + q.dx; fy = n.y + F.dy + q.dy; fr = n.rot + F.th; ctx.globalAlpha = a0 * F.a;
+      }
+    }
+    strip(n.tear, n.w, SH, fr, fx, fy, n.goneNow ? true : linked.has(n) ? 'link' : false);
+    const me = n === pinned;
+    if (me) { ctx.fillStyle = ink; ctx.beginPath(); ctx.roundRect(-1, -1, n.w + 2, SH + 2, 6); ctx.fill(); }   // a hair larger than the white card under it, so no white edge shows
+    else if (focus === n) { ctx.strokeStyle = ink; ctx.lineWidth = 1.5 / s; ctx.beginPath(); ctx.roundRect(-.5, -.5, n.w + 1, SH + 1, 5.5); ctx.stroke(); }
+    if (read || n.count >= 20) {
+      // its dot: green typed or opened, yellow reached by a link, red dangled (white on the red card)
+      ctx.fillStyle = n.goneNow ? '#FFFFFF' : linked.has(n) ? css('--moved') : css('--alive'); ctx.beginPath(); ctx.arc(13, SH / 2 + 1, 3, 0, 6.283); ctx.fill();
+      ctx.fillStyle = me ? wall : n.goneNow ? '#FFFFFF' : ink; ctx.font = F_T; ctx.textBaseline = 'middle';
+      ctx.fillText(fitT(n.title, n.w - 30), 21, SH / 2 + 1);
+    }
+    ctx.restore();
+    // zoomed far out: the names of the most visited stay readable
+    ctx.globalAlpha = 1;
+  }
+  if (!read) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.font = '600 11px Geneva, "Helvetica Neue", Arial, sans-serif'; ctx.textBaseline = 'bottom';
+    const placed = [];
+    for (const n of N.filter(n => n.count).sort((a, b) => b.count - a.count)) {
+      const x = (n.x - cam.x) * s + W / 2, y = (n.y - cam.y) * s + H / 2 - 2;
+      const t = short(n.title, 28), tw = ctx.measureText(t).width;
+      if (placed.some(q => x < q.x + q.w + 6 && x + tw + 6 > q.x && Math.abs(y - q.y) < 13)) continue;
+      placed.push({ x, y, w: tw });
+      ctx.globalAlpha = focus && !tied(n) ? .3 : 1;
+      ctx.lineWidth = 3; ctx.strokeStyle = wall; ctx.strokeText(t, x, y);
+      ctx.fillStyle = n.goneNow ? hot : ink; ctx.fillText(t, x, y);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ---------- reading it ----------
+function hit(sx, sy) {
+  const q = toWorld(sx, sy);
+  for (let i = N.length - 1; i >= 0; i--) { const n = N[i]; if (q.x >= n.x - 4 && q.x <= n.x + n.w + 4 && q.y >= n.y - 4 && q.y <= n.y + SH + 16) return n; }
+  return null;
+}
+const tip = $('tip');
+let pinned = null;
+function showTip(n, sx, sy) {
+  if (!n) { if (!pinned) tip.style.display = 'none'; return; }
+  const ins = L.filter(l => l.count && l.b === n).sort((a, b) => b.count - a.count), outs = L.filter(l => l.count && l.a === n).sort((a, b) => b.count - a.count);
+  tip.innerHTML = '';
+  const add = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = txt; tip.append(e); return e; };
+  const x2 = document.createElement('button'); x2.className = 'x2'; x2.textContent = '×'; x2.onclick = unpin; tip.append(x2);
+  add('b', '', n.title); add('div', 'u', n.url);
+  const st = add('div', 'st', ''), num = (x) => { const b = document.createElement('b'); b.textContent = x; return b; };
+  st.append(num(n.count), ' visits · from ', num(ins.length), ' pages · on to ', num(outs.length));
+  if (ins.length) { add('div', 'lb', 'most often from'); add('i', '', ins.slice(0, 3).map(l => short(l.a.title, 30)).join(' · ')); }
+  if (outs.length) { add('div', 'lb', 'most often on to'); add('i', '', outs.slice(0, 3).map(l => short(l.b.title, 30)).join(' · ')); }
+  if (n.someGone) add('em', '', 'landed on nothing ' + n.vs.filter(v => v.status === 'gone' && v.born >= range.from && v.born <= range.to).length + ' times');
+  const go = document.createElement('button'); go.className = 'go'; go.textContent = 'Go there ↗'; go.onclick = () => tell({ dp: 'wall-open', url: n.url, title: n.title }); tip.append(go);
+  tip.style.display = 'block';
+  tip.style.left = Math.min(W - tip.offsetWidth - 10, sx + 14) + 'px'; tip.style.top = Math.min(H - tip.offsetHeight - 10, sy + 16) + 'px';
+}
+
+// ---------- moving about ----------
+let drag = null, moved = 0;
+cv.addEventListener('pointerdown', (e) => {
+  const n = hit(e.clientX, e.clientY), w = toWorld(e.clientX, e.clientY);
+  drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, n, ox: n ? w.x - n.x : 0, oy: n ? w.y - n.y : 0 };
+  moved = 0; cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', (e) => {
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
+    if (moved > 3) {
+      glide = null; cv.classList.add('drag');
+      if (drag.n) { const w = toWorld(e.clientX, e.clientY); drag.n.x = w.x - drag.ox; drag.n.y = w.y - drag.oy; hov = drag.n; if (pinned) unpin(); hov = drag.n; showTip(null); }
+      else { cam.x = drag.cx - dx / cam.s; cam.y = drag.cy - dy / cam.s; if (pinned) unpin(); else { showTip(null); hov = null; } }
+      kick();
+    }
+    return;
+  }
+  const n = hit(e.clientX, e.clientY);
+  cv.classList.toggle('on', !!n);
+  if (pinned) return;
+  if (n !== hov) { hov = n; kick(); }
+  showTip(n, e.clientX, e.clientY);
+});
+cv.addEventListener('pointerup', (e) => {
+  cv.classList.remove('drag');
+  const was = drag; drag = null;
+  if (!was) return;
+  if (moved > 3) { if (was.n) { hov = null; kick(800); } return; }
+  const n = hit(e.clientX, e.clientY);
+  if (!n) { unpin(); return; }
+  pinned = n; hov = n; tip.style.display = 'none'; tip.classList.remove('pinned');
+  // the wall glides so the page comes to the middle (a little left of it, to leave room for its card)
+  const sc = Math.max(cam.s, .9);
+  glideTo(n.x + n.w / 2 + 150 / sc, n.y + SH / 2, sc, () => {
+    if (pinned !== n) return;
+    const sx = (n.x + n.w - cam.x) * cam.s + W / 2, sy = (n.y - cam.y) * cam.s + H / 2;
+    const p = pinned; pinned = null; showTip(n, sx, sy - 18); pinned = p; tip.classList.add('pinned');
+  });
+});
+cv.addEventListener('pointerleave', () => { if (!drag && !pinned) { hov = null; showTip(null); kick(); } });
+function unpin() { pinned = null; hov = null; tip.classList.remove('pinned'); tip.style.display = 'none'; kick(); }
+function zoomAt(f, sx, sy) {
+  glide = null;
+  const before = toWorld(sx, sy);
+  const hi = 2.2;
+  if (f > 1 && cam.s >= hi * .999) {
+    const n = hit(sx, sy) || hov;
+    pushIn += f - 1;
+    if (n && pushIn > .5) go('wall.trails-version.html?focus=' + encodeURIComponent(n.url));
+    return;
+  }
+  pushIn = 0;
+  cam.s = Math.max(fitS() * .6, Math.min(hi, cam.s * f));
+  const after = toWorld(sx, sy);
+  cam.x += before.x - after.x; cam.y += before.y - after.y;
+  kick();
+}
+cv.addEventListener('wheel', (e) => {
+  e.preventDefault(); showTip(null);
+  const trackpad = e.deltaMode === 0 && (Math.abs(e.deltaX) > 0 || Math.abs(e.deltaY) < 40);
+  if (!e.ctrlKey && !e.metaKey && trackpad) { cam.x += e.deltaX / cam.s; cam.y += e.deltaY / cam.s; kick(); return; }
+  zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? .012 : .0022)), e.clientX, e.clientY);
+}, { passive: false });
+cv.addEventListener('dblclick', (e) => zoomAt(2, e.clientX, e.clientY));
+$('fit').onclick = fit;
+
+$('close').onclick = () => tell({ dp: 'wall-close' });
+$('lvPage').onclick = () => { saveState(); tell({ dp: 'wall-history' }); };
+addEventListener('keydown', (e) => {
+  if ((e.key === 'h' || e.key === 'H') && !e.metaKey && !e.ctrlKey) { tell({ dp: 'wall-close' }); return; }
+  if (e.key === 'Escape') { if (pinned) unpin(); else tell({ dp: 'wall-close' }); }
+  else if (e.key === '+' || e.key === '=') zoomAt(1.4, W / 2, H / 2);
+  else if (e.key === '-') zoomAt(1 / 1.4, W / 2, H / 2);
+  else if (e.key === '0') fit();
+});
+addEventListener('resize', resize);
+
+// ---------- the bar of months ----------
+let months = [], selA = 0, selB = 0;
+function buildTime() {
+  const first = new Date(V[0].born), last = new Date(V[V.length - 1].born);
+  for (let y = first.getFullYear(), m = first.getMonth(); y < last.getFullYear() || (y === last.getFullYear() && m <= last.getMonth()); m++) {
+    if (m > 11) { m = 0; y++; }
+    const from = new Date(y, m, 1).getTime(), to = new Date(y, m + 1, 1).getTime() - 1;
+    const vs = V.filter(v => v.born >= from && v.born <= to);
+    months.push({ y, m, from, to, n: vs.length, gone: vs.some(v => v.status === 'gone') });
+  }
+  const max = Math.max(...months.map(x => x.n), 1);
+  const bars = $('bars'); bars.innerHTML = '';
+  months.forEach((x, i) => {
+    const d = document.createElement('div'); d.className = 'm' + (x.m === 0 ? ' yr' : ''); if (x.m === 0) d.dataset.y = x.y;
+    d.title = mon(x.from) + ' · ' + x.n + ' pages';
+    const bar = document.createElement('i'); bar.style.height = (x.n ? 2 + x.n / max * 18 : 0) + 'px'; d.append(bar);
+    if (x.gone) d.append(document.createElement('u'));
+    bars.append(d); x.el = d;
+  });
+  const sel = document.createElement('div'); sel.className = 'sel'; bars.append(sel);
+  // drag across months, or click one
+  const at = (e) => { const r = bars.getBoundingClientRect(); return Math.max(0, Math.min(months.length - 1, Math.floor((e.clientX - r.left) / r.width * months.length))); };
+  let down = null;
+  bars.addEventListener('pointerdown', (e) => { down = at(e); bars.setPointerCapture(e.pointerId); choose(down, down); });
+  bars.addEventListener('pointermove', (e) => { if (down != null) choose(down, at(e)); });
+  bars.addEventListener('pointerup', () => { down = null; });
+  // quick choices
+  const q = $('quick');
+  const ys = [...new Set(months.map(x => x.y))];
+  const quick = [];   // no quick buttons: drag across the months (or click one)
+  quick.forEach(([label, a, b]) => { const btn = document.createElement('button'); btn.textContent = label; btn.onclick = () => choose(a, b); btn._r = [a, b]; q.append(btn); });
+  void ys;
+}
+function choose(a, b) {
+  selA = Math.min(a, b); selB = Math.max(a, b);
+  range = { from: months[selA].from, to: months[selB].to };
+  months.forEach((x, i) => x.el.classList.toggle('on', i >= selA && i <= selB));
+  const sel = $('bars').querySelector('.sel'), n = months.length;
+  sel.style.left = (selA / n * 100) + '%'; sel.style.width = ((selB - selA + 1) / n * 100) + '%';
+  $('range').textContent = selA === selB ? mon(months[selA].from) : mon(months[selA].from) + ' – ' + mon(months[selB].from);
+  $('quick').querySelectorAll('button').forEach(btn => btn.classList.toggle('on', btn._r[0] === selA && btn._r[1] === selB));
+  applyRange();
+}
+
+// ---------- one zoom, three distances ----------
+// near: your own trail of this visit · trails: every visit, year by year · web: each page once, all the ways between.
+// Zooming out past the whole of one goes on to the next; zooming in on a page in the web comes back to its trails.
+// switching to another view and back finds this one where it was left: the app keeps where the camera was, the
+// months chosen and the page brought closer, until History is put away
+const VIEW = 'web';
+function saveState() { tell({ dp: 'wall-state', view: VIEW, state: { cam: { x: cam.x, y: cam.y, s: cam.s }, sel: [selA, selB], pin: pinned ? pinned.id : null, fallen: [...fallen, ...falling.keys()] } }); }
+addEventListener('pagehide', saveState);
+const go = (href) => { saveState(); document.body.classList.add('leaving'); setTimeout(() => { location.href = href; }, 280); };
+let pushOut = 0, pushIn = 0;
+function start(visits, back) {
+  build(visits);
+  resize(); fit();
+  buildTime();
+  T0 = performance.now();
+  // open on the most recent stretch with about 70–90 pages in it (a few months), near enough to read, centred on it
+  // (whole months: whichever ending stretch comes closest to 76 pages)
+  let a0 = months.length - 1, sum = months[a0].n;
+  while (a0 > 0 && Math.abs(sum + months[a0 - 1].n - 76) < Math.abs(sum - 76)) { a0--; sum += months[a0].n; }
+  choose(a0, months.length - 1);
+  $('lvTrails').onclick = () => go('wall.trails-version.html');
+  $('lvNear').onclick = () => go('wall.trails-version.html?you=1');
+  $('lvNear').disabled = !V.some(v => String(v.id)[0] === 's');
+  const on = N.filter(n => n.count);
+  if (on.length) {
+    cam.s = 1;
+    cam.x = on.reduce((a, n) => a + n.x + n.w / 2, 0) / on.length;
+    cam.y = on.reduce((a, n) => a + n.y, 0) / on.length;
+  }
+  if (back) { restore(back); T0 = performance.now() - 1e5; }   // coming back: where it was, the yarn already drawn in
+  requestAnimationFrame(() => document.body.classList.add('ready'));
+  kick();
+  if (!back) setTimeout(guideTime, 1700);
+}
+// a little demonstration, once, when the Web view opens: a cursor takes hold of the timeline at the edge of the stretch
+// on show and drags it back in time, with a note that says so. It is only a picture (nothing is chosen), and it goes
+// away the moment the timeline is touched
+function guideTime() {
+  const bars = $('bars'), sel = bars && bars.querySelector('.sel');
+  if (!bars || !sel || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const bw = bars.clientWidth, x0 = sel.offsetLeft, x1 = x0 + sel.offsetWidth, x2 = Math.max(0, x0 - Math.min(bw * .22, 240));
+  const band = document.createElement('div'); band.className = 'tg-band';
+  const cur = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); cur.setAttribute('class', 'tg-cur'); cur.setAttribute('viewBox', '0 0 12 14');
+  cur.innerHTML = '<path d="M1.5 1 L1.5 11 L4 8.6 L6 13 L7.8 12.2 L5.9 7.9 L9.5 7.9 Z" fill="#fff" stroke="#141414" stroke-width="1.1" stroke-linejoin="round"/>';
+  const note = document.createElement('div'); note.className = 'tg-note'; note.textContent = '↔ Drag the timeline to choose a stretch of time';
+  bars.append(band, cur, note);
+  note.style.left = Math.max(0, x2 - note.offsetWidth - 14) + 'px';   // (to the left of where the drag ends: clear of the List · Web · Page switch)
+  note.style.bottom = '2px';
+  const ease = 'cubic-bezier(.45,0,.25,1)', D = 2600;
+  const ks = [x0, x0, x2, x2, x2];
+  const offs = [0, .18, .62, .8, 1];
+  const anims = [
+    cur.animate(ks.map((x, i) => ({ transform: `translate(${x - 2}px, 4px) scale(${i === 1 || i === 2 ? .88 : 1})`, opacity: i === 0 || i === 4 ? 0 : 1, offset: offs[i] })), { duration: D, easing: ease, iterations: 2, delay: 0 }),
+    band.animate([{ left: x0 + 'px', width: (x1 - x0) + 'px', opacity: 0, offset: 0 }, { left: x0 + 'px', width: (x1 - x0) + 'px', opacity: 1, offset: .18 },
+      { left: x2 + 'px', width: (x1 - x2) + 'px', opacity: 1, offset: .62 }, { left: x2 + 'px', width: (x1 - x2) + 'px', opacity: 1, offset: .8 }, { left: x2 + 'px', width: (x1 - x2) + 'px', opacity: 0, offset: 1 }],
+      { duration: D, easing: ease, iterations: 2 }),
+    note.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none', offset: .08 }, { opacity: 1, offset: .92 }, { opacity: 0 }], { duration: D * 2 + 600, fill: 'both' }),
+  ];
+  const end = () => { anims.forEach(a => a.cancel()); band.remove(); cur.remove(); note.remove(); bars.removeEventListener('pointerdown', end); };
+  bars.addEventListener('pointerdown', end);
+  anims[2].finished.then(end, () => {});
+}
+function restore(b) {
+  if (b.sel && months[b.sel[0]] && months[b.sel[1]]) choose(b.sel[0], b.sel[1]);
+  (b.fallen || []).forEach(id => fallen.add(id));
+  if (b.pin != null) { const n = N.find(x => x.id === b.pin); if (n && typeof pinTo === 'function') pinTo(n); }
+  glide = null; Object.assign(cam, b.cam); kick(600);
+}
+addEventListener('message', (e) => { if (e.data && e.data.dp === 'wall-data') start(e.data.visits || [], e.data.back); });
+tell({ dp: 'wall-ready', view: VIEW });
+</script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History</title>
+<style>
+/* History, in the same look as the wall: white paper on a white wall, red yarn for the links followed, a dashed red
+   ring for an address that led nowhere. */
+:root { --wall: #FFFFFF; --paper: #FFFFFF; --ink: #1B1B1D; --muted: #6B6B70; --line: #E3E3E6; --yarn: #A8182C; --yarn-dark: #6A0C19; --fuzz: rgba(168,24,44,.22);
+  --alive: #2E9A63; --moved: #C98A1B;
+  --f: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, "PingFang SC", sans-serif; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --wall: #1A1B1E; --paper: #26272B; --ink: #E8E8EA; --muted: #9A9AA2; --line: #33343A; --yarn: #D23A4E; --yarn-dark: #8E1A2B; --fuzz: rgba(210,58,78,.22); --alive: #5BC98F; --moved: #E5B04A; color-scheme: dark; } }
+:root[data-theme="dark"] { --wall: #1A1B1E; --paper: #26272B; --ink: #E8E8EA; --muted: #9A9AA2; --line: #33343A; --yarn: #D23A4E; --yarn-dark: #8E1A2B; --fuzz: rgba(210,58,78,.22); --alive: #5BC98F; --moved: #E5B04A; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--wall); color: var(--ink); font: 12.5px/1.4 var(--f); transition: opacity .28s; }
+body.leaving { opacity: 0; }
+header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 14px 16px 12px; background: var(--wall); }
+h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+.stats { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 12px; }
+.stats span { display: inline-flex; align-items: center; gap: 6px; }
+.stats i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.ctl { margin-left: auto; display: flex; gap: 6px; align-self: center; }
+.ctl[hidden] { display: none; }
+.ctl button { height: 30px; min-width: 30px; padding: 0 9px; border: 0; border-radius: 6px; background: var(--wall); color: var(--ink); font: 500 13px/1 var(--f); cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 8px 16px -10px rgba(0,0,0,.4); }
+.ctl button:hover { background: color-mix(in srgb, var(--ink) 6%, var(--wall)); }
+.ctl .x { margin-left: 8px; font-size: 15px; }
+.levels { position: fixed; right: 16px; bottom: 16px; z-index: 6; display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--wall); box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 8px 16px -10px rgba(0,0,0,.35); }
+.levels button { border: 0; background: none; padding: 4px 9px; font: 500 11.5px var(--f); color: var(--muted); cursor: pointer; border-radius: 6px; }
+.levels button.on { background: var(--ink); color: var(--wall); cursor: default; }
+.back { margin-left: auto; height: 30px; padding: 0 11px; border: 0; border-radius: 6px; background: var(--paper); color: var(--ink); font: 500 13px/1 var(--f); cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 8px 16px -10px rgba(0,0,0,.4); align-self: center; }
+.back:hover { background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
+main { padding: 0 16px 80px; }
+.sub { margin: 0; max-width: 680px; color: var(--muted); font-size: 12.5px; }
+/* small capitals, the way the wall labels its dates */
+.lb { margin: 0 0 10px; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+/* the years: thin columns like the month bar under the wall; a red dot over a year for each time a bookmark led nowhere */
+.years { position: relative; display: grid; gap: 4px; align-items: end; height: 170px; margin-top: 30px; padding-top: 26px; border-bottom: 1px solid var(--line); }
+.yr { position: relative; display: flex; flex-direction: column-reverse; align-items: center; height: 100%; cursor: default; }
+.yr .bar { width: 6px; background: var(--muted); opacity: .35; border-radius: 6px 1px 0 0; transition: opacity .15s; }
+.yr:hover .bar { opacity: .8; }
+.yr .gn { position: absolute; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; font: 600 10px var(--f); color: var(--yarn); white-space: nowrap; }
+.yr .gn::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--yarn); }
+.ylabels { display: grid; gap: 4px; margin-top: 6px; font-size: 9.5px; color: var(--muted); text-align: center; }
+.cap { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); }
+.cap i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--yarn); vertical-align: 2px; margin: 0 2px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 56px; margin-top: 48px; }
+/* most recent: each trail, its pages as torn paper strips on a red yarn, the words of each link on the yarn */
+.trails { margin: 0; padding: 0; list-style: none; }
+.trails li { padding: 14px 0 18px; border-top: 1px solid var(--line); }
+.trails time { display: block; margin-bottom: 10px; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.chain { display: flex; flex-wrap: wrap; align-items: center; row-gap: 14px; }
+.strip { position: relative; max-width: 190px; padding: 6px 10px 7px; background: var(--paper); font-size: 12px; font-weight: 600; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.07), 0 8px 16px -9px rgba(0,0,0,.4); }
+.step { display: inline-flex; align-items: center; white-space: nowrap; }
+.strip.g { color: var(--yarn); font-weight: 500; text-decoration: line-through; text-decoration-color: var(--yarn); background: var(--wall); box-shadow: none; outline: 1px dashed var(--yarn); outline-offset: -1px; }
+.strip small { display: block; font-size: 10.5px; font-weight: 400; color: var(--yarn); text-decoration: none; }
+.typed { margin-right: 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+/* the link between two strips: a short red yarn with the link's words above it */
+.via { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 54px; height: 30px; padding: 0 6px; color: var(--yarn); font-size: 11px; }
+.via span { position: relative; top: -9px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.via svg { position: absolute; left: 0; top: 50%; width: 100%; height: 10px; margin-top: -2px; overflow: visible; }
+.fuzz { fill: none; stroke: var(--fuzz); stroke-width: 3.2; stroke-linecap: round; filter: url(#hairy); }
+.strand { fill: none; stroke: var(--yarn); stroke-width: 2; stroke-linecap: round; filter: url(#rough); }
+/* when a bookmark stopped pointing */
+.moments { margin: 0; padding: 0; list-style: none; }
+.moments li { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 3px 12px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--line); }
+.moments .ring { grid-row: span 2; width: 10px; height: 10px; border-radius: 50%; border: 1.5px dashed var(--yarn); }
+.moments time { font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.moments p { margin: 0; font-size: 12.5px; color: var(--muted); }
+.moments p b { color: var(--ink); font-weight: 600; }
+.moments p em { font-style: normal; color: var(--yarn); }
+/* every page, newest first, by day */
+.hist { margin-top: 64px; scroll-margin-top: 60px; }
+.hist-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.hist-top .lb { margin: 0; }
+#q { flex: 1; min-width: 220px; max-width: 460px; height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--paper); color: var(--ink); font: 12.5px var(--f); outline: none;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 8px 16px -10px rgba(0,0,0,.3); }
+#q:focus { box-shadow: 0 0 0 1.5px var(--ink), 0 8px 16px -10px rgba(0,0,0,.3); }
+.hn { color: var(--muted); font-size: 12px; }
+.day { margin: 30px 0 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.rows { background: var(--paper); box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.06), 0 12px 24px -14px rgba(0,0,0,.3); }
+a.hr { display: grid; grid-template-columns: 58px 10px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 7px 12px; color: inherit; text-decoration: none; border-top: 1px solid var(--line); }
+a.hr:first-child { border-top: 0; }
+a.hr:hover { background: color-mix(in srgb, var(--ink) 4%, var(--paper)); }
+.hr time { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.hr .fav { width: 8px; height: 8px; border-radius: 50%; background: var(--alive); }
+.hr .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.hr .t small { margin-left: 10px; color: var(--muted); font-size: 11px; font-weight: 400; }
+.hr .g { color: var(--yarn); font-size: 11px; white-space: nowrap; }
+a.hr.gone .t { text-decoration: line-through; text-decoration-color: var(--yarn); color: var(--muted); }
+a.hr.gone .fav { background: none; border: 1.5px dashed var(--yarn); width: 9px; height: 9px; }
+#more { display: block; margin: 22px auto 0; height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--paper); color: var(--ink); font: 500 12px var(--f); cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 8px 16px -10px rgba(0,0,0,.4); }
+#more:hover { background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
+.none { color: var(--muted); padding: 20px 0; }
+/* what points at nothing lets go once it is on screen: tips off its pin, then slides down and fades, over 20 s.
+   Its place stays empty. */
+.falling { position: relative; z-index: 3; transform-origin: 0 0; pointer-events: none; animation: let-go var(--dur, 22s) forwards; }
+/* tips off its pin, falls to the bottom of the view, bounces once, lies there, then slowly goes */
+@keyframes let-go {
+  0% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.2,.7,.3,1); }
+  5.5% { transform: rotate(var(--tip, 12deg)); opacity: 1; animation-timing-function: cubic-bezier(.55,0,1,.45); }
+  10% { transform: translateY(var(--drop, 300px)) rotate(var(--lie, 2deg)); opacity: 1; animation-timing-function: ease-out; }
+  10.8% { transform: translateY(calc(var(--drop, 300px) - 12px)) rotate(var(--lie, 2deg)); animation-timing-function: ease-in; }
+  11.6% { transform: translateY(var(--drop, 300px)) rotate(var(--lie, 2deg)); opacity: 1; }
+  18% { transform: translateY(var(--drop, 300px)) rotate(var(--lie, 2deg)); opacity: 1; animation-timing-function: ease-in-out; }
+  100% { transform: translateY(var(--drop, 300px)) rotate(var(--lie, 2deg)); opacity: 0; } }
+.fell { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .falling { animation: none; } }
+@media (max-width: 760px) {
+  a.hr { grid-template-columns: 46px 10px minmax(0, 1fr); } .hr .g { grid-column: 3; } .hr .t small { display: none; }
+  .years, .ylabels { gap: 2px; } .ylabels span:nth-child(even) { visibility: hidden; }
+  .cols { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+}
+
+/* ===== retro desktop style (layout unchanged) ===== */
+:root, :root:not([data-theme="light"]) { --wall: #FFFFFF; --page: #FFFFFF; --paper: #FFFFFF; --card: #FFFFFF; --ink: #141414; --muted: #5C5C58; --line: #141414;
+  --grid: #CFCEC7; --mustard: #F4CF47; --hover: #EAE9E4; --accent: #141414; color-scheme: light;
+  --f: Geneva, "Helvetica Neue", Arial, sans-serif; --f-ui: Geneva, "Helvetica Neue", Arial, sans-serif; }
+body { font-family: var(--f); }
+body { background: #FFFFFF; }
+.ctl button, .levels, #more, .back { border-radius: 6px !important; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #141414 !important; }
+.ctl button:hover, #more:hover { background: var(--hover) !important; }
+.ctl button:active { transform: translate(2px, 2px); box-shadow: 0 0 0 1.5px #141414 !important; }
+.levels button { border-radius: 4px !important; font-family: var(--f) !important; }
+.levels button.on, .levels button[aria-pressed="true"] { background: #141414 !important; color: #FFFFFF !important; }
+.levels button:not(.on):hover { background: var(--hover); color: #141414; }
+.tip, .htip { border-radius: 0 !important; box-shadow: 0 0 0 1.5px #141414, 4px 4px 0 #9E9D97 !important; }
+.tip .go { border-radius: 6px; }
+.time { border-top: 1.5px solid #141414 !important; }
+.hud b { font-weight: 700; }
+header { background: transparent; }
+.strip, .rows, #q { border-radius: 2px !important; box-shadow: 0 0 0 1.5px #141414, 3px 3px 0 #9E9D97 !important; }
+#q { border-radius: 0 !important; }
+#q:focus { box-shadow: 0 0 0 1.5px #141414, 0 0 0 4.5px #EAE9E4, 3px 3px 0 #9E9D97 !important; }
+.strip.g { box-shadow: none !important; }
+a.hr { border-top: 1px solid #141414 !important; }
+a.hr:first-child { border-top: 0 !important; }
+a.hr:hover { background: var(--hover) !important; }
+.hr .fav { box-shadow: none; }
+a.hr.gone .fav { border: 0; width: 8px; height: 8px; background: var(--yarn); box-shadow: none; }   /* dots: no outline */
+.yr .bar { background: #141414 !important; opacity: .55; }
+.years { border-bottom: 1.5px solid #141414 !important; }
+.trails li, .moments li { border-top: 1px solid #141414 !important; }
+/* minimal: the links followed are a thin black line with their words in grey; red only for what dangled */
+.fuzz { display: none !important; }
+.strand { stroke: #141414 !important; stroke-width: 1.2 !important; filter: none !important; }
+.via { color: #5C5C58 !important; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="rough" x="-20%" y="-100%" width="140%" height="300%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5"/></filter>
+    <filter id="hairy" x="-20%" y="-100%" width="140%" height="300%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2"/><feGaussianBlur stdDeviation=".3"/></filter>
+  </defs>
+</svg>
+<header>
+  <h1>History</h1>
+  <div class="stats" id="stats"></div>
+  <div class="ctl" id="ctl" hidden><button id="top" type="button" title="Back to the top">Top</button><button class="x" id="close" type="button" title="Close (Esc)">×</button></div>
+</header>
+<main>
+  <p class="sub">Pages opened, by year, and how often one of these bookmarks turned out to point at nothing.</p>
+  <div class="years" id="years" role="img"></div>
+  <div class="ylabels" id="ylabels"></div>
+  <p class="cap">Columns: pages opened that year. <i></i> and a number: times a bookmark was opened and led to nothing.</p>
+  <div class="cols">
+    <div><h2 class="lb">Most recent</h2><ul class="trails" id="recent"></ul></div>
+    <div><h2 class="lb">When a bookmark stopped pointing</h2><ul class="moments" id="moments"></ul></div>
+  </div>
+  <section class="hist" id="history">
+    <div class="hist-top"><h2 class="lb">Every page</h2><input id="q" type="search" placeholder="Search history" aria-label="Search history"><span class="hn" id="hn"></span></div>
+    <div id="hl"></div>
+    <button id="more" type="button" hidden></button>
+  </section>
+</main>
+<div class="levels"><button id="lvList" type="button" title="Every visit, year by year">List</button><button id="lvWeb" type="button" title="Each page once, and the ways between them">Web</button><button class="on" type="button" title="Every page, newest first">Page</button></div>
+<script>
+const D = /*DATA*/null || (parent !== window && parent.__dpPageData && parent.__dpPageData.browsing) || null;   // (the app writes it in; the web demo hands it over)
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const date = (ms) => new Date(ms).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+const month = (ms) => new Date(ms).toLocaleDateString([], { month: 'short', year: 'numeric' });
+const P = (D && D.pages) || [], B = (D && D.bookmarks) || [];
+const norm = (u) => String(u).split('#')[0].replace(/^http:/, 'https:').replace(/\/\/www\./, '//').replace(/\/$/, '');
+const markOf = new Map(B.map(b => [norm(b.url), b]));
+const NS = 'http://www.w3.org/2000/svg';
+
+// numbers at a glance, the way the wall shows them
+const gone = P.filter(p => p.status === 'gone');
+if (P.length) {
+  const days = new Set(P.map(p => new Date(p.born).toDateString())).size;
+  [['var(--alive)', P.length.toLocaleString() + ' pointed'], ['var(--moved)', P.filter(p => p.how === 'link').length.toLocaleString() + ' dangle-pointed'], ['var(--yarn)', gone.length.toLocaleString() + ' dangled']].forEach(([c, t]) => {
+    const sp = el('span'); const i = el('i'); i.style.setProperty('--c', c); sp.append(i, t); $('stats').append(sp);
+  });
+  $('stats').append(el('span', '', days.toLocaleString() + ' days'));
+}
+
+// pages per year, with the times a bookmark had gone
+if (P.length) {
+  const y0 = new Date(P[0].born).getFullYear(), y1 = new Date(Math.max(D.now || 0, P.at(-1).born)).getFullYear();
+  const counts = [], gones = [];
+  for (let y = y0; y <= y1; y++) {
+    counts.push(P.filter(p => new Date(p.born).getFullYear() === y).length);
+    gones.push(P.filter(p => p.status === 'gone' && new Date(p.born).getFullYear() === y).length);
+  }
+  const cols = 'repeat(' + counts.length + ', minmax(0, 1fr))';
+  $('years').style.gridTemplateColumns = cols; $('ylabels').style.gridTemplateColumns = cols;
+  const max = Math.max(...counts);
+  counts.forEach((c, n) => {
+    const col = el('div', 'yr'); const bar = el('div', 'bar'); bar.style.height = (c / max * 100) + '%'; col.append(bar);
+    col.title = (y0 + n) + ': ' + c + ' pages' + (gones[n] ? ', ' + gones[n] + ' bookmarks found dangling' : '');
+    if (gones[n]) { const d = el('span', 'gn', String(gones[n])); d.style.bottom = 'calc(' + (c / max * 100) + '% + 6px)'; col.append(d); }
+    $('years').append(col); $('ylabels').append(el('span', '', String(y0 + n)));
+  });
+  $('years').setAttribute('aria-label', 'Pages opened per year, ' + y0 + ' to ' + y1);
+}
+
+// a short length of red yarn, slightly slack, for between two strips
+const yarnBit = (seed) => {
+  const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 100 10'); s.setAttribute('preserveAspectRatio', 'none');
+  const sag = 3 + (seed % 3);
+  for (const c of ['fuzz', 'strand']) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', `M 0 2 C 30 ${2 + sag}, 70 ${2 + sag}, 100 2`); p.setAttribute('class', c); p.setAttribute('vector-effect', 'non-scaling-stroke'); s.append(p); }
+  return s;
+};
+
+// most recent: trails of pages, one tab each
+const byId = new Map(P.map(p => [p.id, p]));
+const ends = P.filter(p => !P.some(q => q.from === p.id)).slice(-10).reverse();
+for (const end of ends) {
+  const chain = []; for (let p = end; p; p = p.from ? byId.get(p.from) : null) chain.unshift(p);
+  const li = el('li'); li.append(el('time', '', date(chain[0].born) + ' · ' + new Date(chain[0].born).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
+  const c = el('div', 'chain');
+  chain.forEach((p, n) => {
+    const step = el('span', 'step');
+    if (n) { const v = el('span', 'via'); v.append(yarnBit(n), el('span', '', '“' + (p.via || 'a link') + '”')); step.append(v); }
+    else if (p.how === 'typed') step.append(el('span', 'typed', 'typed'));
+    if (p.status === 'gone') { const s = el('span', 'strip g', p.title); s.append(el('small', '', 'nothing there' + (p.code ? ' · ' + p.code : ''))); step.append(s); }
+    else { const s = el('span', 'strip', p.title.replace(/ - Wikipedia$/, '')); s.title = p.title; step.append(s); }
+    c.append(step);
+  });
+  li.append(c); $('recent').append(li);
+}
+if (!ends.length) $('recent').append(el('li', 'none', 'Nothing yet.'));
+
+// the first time each bookmark was found dangling
+const seen = new Set();
+gone.forEach(p => {
+  const b = markOf.get(norm(p.url)); if (!b || seen.has(b.url)) return; seen.add(b.url);
+  const li = el('li'); li.append(el('span', 'ring'), el('time', '', date(p.born)));
+  const t = el('p'); t.append('Opened ', el('b', '', b.title), ' (saved ' + month(b.saved) + ', in ' + b.folder + '): ', el('em', '', 'nothing there.')); li.append(t);
+  $('moments').append(li);
+});
+if (!seen.size) $('moments').append(el('li', 'none', 'None yet.'));
+
+// history: every page, newest first, grouped by day; search; 300 at a time
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+const dayName = (ms) => {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const diff = Math.round((t - new Date(ms).setHours(0, 0, 0, 0)) / 86400e3);
+  const long = new Date(ms).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  return diff === 0 ? 'Today · ' + long : diff === 1 ? 'Yesterday · ' + long : long;
+};
+const newest = P.slice().reverse();
+let limit = 300;
+function drawHistory() {
+  const words = $('q').value.trim().toLowerCase();
+  const rows = words ? newest.filter(p => (p.title + ' ' + p.url).toLowerCase().includes(words)) : newest;
+  $('hn').textContent = words ? rows.length.toLocaleString() + ' of ' + newest.length.toLocaleString() + ' pages' : newest.length.toLocaleString() + ' pages';
+  const hl = $('hl'); hl.textContent = '';
+  if (!rows.length) { hl.append(el('p', 'none', words ? 'Nothing matches “' + $('q').value + '”.' : 'No history yet.')); $('more').hidden = true; return; }
+  let day = '', box = null;
+  rows.slice(0, limit).forEach(p => {
+    const d = dayName(p.born);
+    if (d !== day) { day = d; hl.append(el('h3', 'day', d)); box = el('div', 'rows'); hl.append(box); }
+    const g = p.status === 'gone';
+    const a = el('a', 'hr' + (g ? ' gone' : '')); a.href = p.url; a.title = p.url;
+    const t = el('span', 't', p.title || host(p.url)); if (p.title && p.title !== host(p.url)) t.append(el('small', '', host(p.url)));
+    a.append(el('time', '', new Date(p.born).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })), el('i', 'fav'), t);
+    if (g) a.append(el('span', 'g', 'led nowhere' + (p.code ? ' · ' + p.code : '')));
+    box.append(a);
+  });
+  try { watchGone(); } catch (e) { /* first draw, before the watching is set up */ }
+  $('more').hidden = rows.length <= limit;
+  $('more').textContent = 'Show more · ' + (rows.length - limit).toLocaleString() + ' older';
+}
+// List · Web · Page: in the History frame over the window, this page is the third way of looking; on its own in a tab,
+// it asks the app for the frame
+const framed = window.parent !== window;
+const tell = (m) => { try { parent.postMessage(m, '*'); } catch (e) {} };
+const leave = (m) => { tell({ dp: 'wall-state', view: 'page', state: { y: scrollY, fell: [...fell] } }); document.body.classList.add('leaving'); setTimeout(() => tell(m), 280); };
+$('lvList').addEventListener('click', () => framed ? leave({ dp: 'wall-list' }) : dispatchEvent(new Event('dp-open-wall')));
+$('lvWeb').addEventListener('click', () => framed ? leave({ dp: 'wall-web' }) : dispatchEvent(new Event('dp-open-web')));
+if (framed) {
+  // where this page was scrolled to is kept while History is open, and found again on coming back
+  addEventListener('pagehide', () => tell({ dp: 'wall-state', view: 'page', state: { y: scrollY, fell: [...fell] } }));
+  addEventListener('message', (e) => {
+    if (!e.data || e.data.dp !== 'page-back') return;
+    const b = e.data.back; if (b) { (b.fell || []).forEach(id => fell.add(id)); requestAnimationFrame(() => scrollTo(0, b.y || 0)); }
+    requestAnimationFrame(() => requestAnimationFrame(startWatching));   // after it is scrolled back to where it was
+  });
+  tell({ dp: 'page-ready' });
+  $('ctl').hidden = false;
+  $('close').addEventListener('click', () => tell({ dp: 'wall-close' }));
+  $('top').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+  // a page clicked here opens in the tab, the way a card on the wall does
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    e.preventDefault(); tell({ dp: 'wall-open', url: a.href, title: (a.querySelector('.t') || a).firstChild.textContent });
+  }, true);
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') tell({ dp: 'wall-close' });
+    else if ((e.key === 'h' || e.key === 'H') && !e.metaKey && !e.ctrlKey && !(e.target.closest && e.target.closest('input'))) tell({ dp: 'wall-close' });
+  });
+  focus();
+} else setTimeout(startWatching);
+$('q').addEventListener('input', () => { limit = 300; drawHistory(); });
+$('more').addEventListener('click', () => { limit += 600; drawHistory(); });
+drawHistory();
+// the gone ones fall, each when it comes on screen (and only then), once
+const fell = new Set();
+let watchOn = false;
+const io = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting || !watchOn) return;
+  const n = e.target; io.unobserve(n);
+  if (fell.has(n.dataset.fid)) { n.classList.add('fell'); return; }
+  fell.add(n.dataset.fid);
+  // a wide row tips less: its far end sinks about as far as a short strip's does
+  const w = n.getBoundingClientRect().width, tip = Math.min(12, Math.atan(42 / Math.max(1, w)) * 180 / Math.PI);
+  n.style.setProperty('--tip', tip.toFixed(2) + 'deg');
+  // down to the bottom of what can be seen, lying a little askew (a wide row hardly at all)
+  const r = n.getBoundingClientRect(), drop = Math.max(0, innerHeight - r.bottom - 8);
+  n.style.setProperty('--drop', drop.toFixed(0) + 'px'); n.style.setProperty('--lie', ((Math.random() - .5) * tip * .5).toFixed(2) + 'deg');
+  n.classList.add('falling');
+  n.addEventListener('animationend', () => { n.classList.remove('falling'); n.classList.add('fell'); }, { once: true });
+}), { threshold: .6 });
+function watchGone() {
+  let k = 0;
+  document.querySelectorAll('.strip.g, a.hr.gone').forEach((n) => {
+    if (!n.dataset.fid) n.dataset.fid = (n.matches('a') ? 'h' : 's') + (k++) + ':' + (n.title || n.textContent).slice(0, 60);
+    if (fell.has(n.dataset.fid)) n.classList.add('fell'); else io.observe(n);
+  });
+}
+function startWatching() { watchOn = true; watchGone(); }
+if (location.hash === '#history') { $('history').scrollIntoView(); $('q').focus(); }
+</script>
+<script src="web/guest.js"></script>
+</body>
+</html>

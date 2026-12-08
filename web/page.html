@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page</title>
+<!-- a page in the demo: a picture of the real page, taken for it, with its links laid over the picture where they were -->
+<style>
+html, body { margin: 0; background: #fff; }
+#sheet { position: relative; width: 1000px; transform-origin: 0 0; }
+#sheet img { position: absolute; left: 0; display: block; width: 1000px; height: 800px; user-select: none; -webkit-user-drag: none; }
+#sheet a { position: absolute; z-index: 1; border-radius: 2px; }
+#sheet a:hover { background: rgba(244, 207, 71, .28); box-shadow: 0 0 0 1px rgba(20, 20, 20, .35); }
+.more { position: absolute; left: 0; right: 0; padding: 18px 24px 30px; background: linear-gradient(rgba(255,255,255,0), #fff 30%); font: 12px Geneva, "Helvetica Neue", Arial, sans-serif; color: #5C5C58; }
+.more a { position: static !important; color: #141414; }
+</style></head>
+<body><div id="sheet"></div>
+<script src="guest.js"></script>
+<script>
+(async () => {
+  const demo = parent.dpDemo; await demo.ready;
+  const u = new URLSearchParams(location.search).get('u');
+  const p = demo.DATA.byUrl.get(demo.norm(u));
+  const S = document.getElementById('sheet');
+  if (!p) { S.textContent = 'This page is not in the demo.'; return; }
+  document.title = p.title;
+  let h = 0;
+  p.tiles.forEach(t => { const i = new Image(); i.src = 'pages/' + t.f; i.alt = ''; i.style.top = t.y + 'px'; S.append(i); h = Math.max(h, t.y + 800); });
+  h = Math.min(h, p.h);
+  S.style.height = h + 'px';
+  p.links.forEach(l => {
+    const a = document.createElement('a'); a.href = l.href; a.dataset.text = l.text; a.title = l.text;
+    Object.assign(a.style, { left: l.x + 'px', top: l.y + 'px', width: l.w + 'px', height: l.h + 'px' });
+    S.append(a);
+  });
+  const more = document.createElement('div'); more.className = 'more'; more.style.top = (h - 60) + 'px';
+  more.innerHTML = 'A picture of this page, taken for the demo. The real page goes on: <a data-local target="_blank" rel="noopener"></a>';
+  more.querySelector('a').href = p.url; more.querySelector('a').textContent = p.url + ' ↗';
+  S.append(more); S.style.height = (h + 20) + 'px';
+  const fit = () => { const k = Math.min(1, innerWidth / 1000); S.style.transform = 'scale(' + k + ')'; document.body.style.height = (h + 20) * k + 'px'; };
+  addEventListener('resize', fit); fit();
+})();
+</script></body></html>
