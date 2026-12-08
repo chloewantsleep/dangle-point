@@ -1,10 +1,5 @@
 # Dangle Point
 
-**Every link is a pointer. Some of them still point at something. Some of them dangle.**
-
-Dangle Point is a web browser that shows you the pointers you make while you browse, and what becomes of them.
-It was made for *Parts of Speech: Reimagining Computing through Verbs* (Harvard GSD, Fall 2026), around the verb **dangle**.
-
 **Try it in your browser: [chloewantsleep.github.io/dangle-point](https://chloewantsleep.github.io/dangle-point/)** (a demo with pictures of a few real pages; nothing to install). The full browser runs as an app: see [Running it](#running-it).
 
 ![The home page: a search box in the middle; History hangs at the right](docs/screenshots/home.jpg)
