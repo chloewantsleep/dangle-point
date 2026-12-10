@@ -4,6 +4,14 @@
 
 ![The home page: a search box in the middle; History hangs at the right](docs/screenshots/home.jpg)
 
+## Deliverables
+
+| | |
+|---|---|
+| **1. Interaction design build and demo** | The browser (this repository) and the [web demo](https://chloewantsleep.github.io/dangle-point/). |
+| **2. Visual research catalog** | Coming soon. |
+| **3. Proposal and critical position** | [Read it](docs/proposal.md) · [PDF](docs/proposal.pdf) · [as a page](docs/proposal.html). It is the same text that opens from **Proposal of Dangle Point** on the home page. |
+
 ---
 
 ## The idea: dangle / point
