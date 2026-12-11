@@ -14,42 +14,6 @@
 
 ---
 
-## Visual research catalog
-
-**[Open it online](https://dangle-point.vercel.app/visual-research)** (best in a wide window). Five pages, turned sideways: scroll, drag, use ← / →, or click a page name at the bottom. The same catalog opens from **Visual research** on the home page of the browser.
-
-#### 1 · dangle / point
-
-DANGLE hangs on strings; POINT is pinned, and every arrow is a pointer. Drag from a letter to point, click a hanging letter to cut its string: it falls, fades, and leaves a red **?**. Pointing at it again brings it back.
-
-![Page 1: the dangle / point type study](docs/screenshots/vr-1-dangle-point.jpg)
-
-#### 2 · inspiration · dangle
-
-What I looked at first, sorted by verb. Dangle: things that hang and sway. Click a picture to open it; click a hanging one to cut it.
-
-![Page 2: inspiration that dangles](docs/screenshots/vr-2-inspiration-dangle.jpg)
-
-#### 3 · inspiration · point
-
-Point: lines that join one thing to another.
-
-![Page 3: inspiration that points](docs/screenshots/vr-3-inspiration-point.jpg)
-
-#### 4 · typography + drawing
-
-Six faces for one verb (click a row to set page 1 in that face), and the drawing studies from the board.
-
-![Page 4: typography and drawing studies](docs/screenshots/vr-4-typography-drawing.jpg)
-
-#### 5 · interaction
-
-From the pictures to the type study, in three steps: words on cards hung like photographs on threads; the card cut so each letter hangs on its own thread and POINT is pinned; then the paper dropped, so letters hang bare and the thread becomes a pointer.
-
-![Page 5: from the pictures to the interaction, in three steps](docs/screenshots/vr-5-interaction.jpg)
-
----
-
 ## Proposal and critical position
 
 **[Read it online](https://dangle-point.vercel.app/proposal)** · [PDF](docs/proposal.pdf) · [Markdown](docs/proposal.md)
@@ -167,6 +131,42 @@ When an address leads nowhere, the page shows the pointer itself: the card it ca
 The profile hangs from the avatar by one corner. Each count opens what it counts: **All Bookmarks**, **Browsing History**, and the **Wayback Machine**.
 
 The Wayback Machine page is the visitor's own archive: pages kept while they were still there (**Keep a copy**, saved as MHTML files in `~/Downloads/Dangle Point/`), pinned on threads. A page that has since gone still has its copy here, but its print has lost a pin and swings.
+
+---
+
+## Visual research catalog
+
+**[Open it online](https://dangle-point.vercel.app/visual-research)** (best in a wide window). Five pages, turned sideways: scroll, drag, use ← / →, or click a page name at the bottom. The same catalog opens from **Visual research** on the home page of the browser.
+
+#### 1 · dangle / point
+
+DANGLE hangs on strings; POINT is pinned, and every arrow is a pointer. Drag from a letter to point, click a hanging letter to cut its string: it falls, fades, and leaves a red **?**. Pointing at it again brings it back.
+
+![Page 1: the dangle / point type study](docs/screenshots/vr-1-dangle-point.jpg)
+
+#### 2 · inspiration · dangle
+
+What I looked at first, sorted by verb. Dangle: things that hang and sway. Click a picture to open it; click a hanging one to cut it.
+
+![Page 2: inspiration that dangles](docs/screenshots/vr-2-inspiration-dangle.jpg)
+
+#### 3 · inspiration · point
+
+Point: lines that join one thing to another.
+
+![Page 3: inspiration that points](docs/screenshots/vr-3-inspiration-point.jpg)
+
+#### 4 · typography + drawing
+
+Six faces for one verb (click a row to set page 1 in that face), and the drawing studies from the board.
+
+![Page 4: typography and drawing studies](docs/screenshots/vr-4-typography-drawing.jpg)
+
+#### 5 · interaction
+
+From the pictures to the type study, in three steps: words on cards hung like photographs on threads; the card cut so each letter hangs on its own thread and POINT is pinned; then the paper dropped, so letters hang bare and the thread becomes a pointer.
+
+![Page 5: from the pictures to the interaction, in three steps](docs/screenshots/vr-5-interaction.jpg)
 
 ---
 
