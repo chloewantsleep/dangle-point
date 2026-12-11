@@ -45,7 +45,7 @@ The browser is drawn as an old desktop computer, in black and white (white paper
 
 Just a search box in the middle of the page. When it is empty, questions roll through it, like *What happened to Google Reader?* or *Where did GeoCities go?*. Click one to ask it.
 
-In the bottom-left corner, **Proposal of Dangle Point** opens the project's proposal and critical position (also in [`docs/proposal.md`](docs/proposal.md)), and **Visual research** opens the dangle / point type study: DANGLE hangs on strings, POINT is pinned, and every arrow is a pointer. Cut a string and the letter falls; what is missing turns red, and pointing at it again brings it back.
+In the bottom-left corner, **Proposal** opens the project's proposal and critical position (also in [`docs/proposal.md`](docs/proposal.md)), and **Visual research** opens the dangle / point type study: DANGLE hangs on strings, POINT is pinned, and every arrow is a pointer. Cut a string and the letter falls; what is missing turns red, and pointing at it again brings it back.
 
 ### Bookmarks that decay
 

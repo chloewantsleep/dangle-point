@@ -20,6 +20,9 @@ copy('app.js');
 write('start.html', guest(read('start.html'), 'web/guest.js'));
 copy('visual-research.js');
 copy('visual-research');
+// pages to send on their own: the proposal and the visual research, full window
+copy('docs/proposal.html', 'proposal.html');
+copy('visual-research.html');
 ['browsing-page.html', 'bookmarks-page.html', 'kept-page.html'].forEach(f => write(f, guest(read(f), 'web/guest.js')));
 // History's three views are frames of the window, not pages in a tab
 ['wall.html', 'wall.trails-version.html'].forEach(f => copy(f));

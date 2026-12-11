@@ -47,6 +47,8 @@ const LIE_TIME = 1.4;     // seconds a fallen letter lies on the floor
 const FADE_TIME = 3.5;    // then fades for this long
 const REGROW_TIME = 0.9;  // string grows back when a letter regenerates
 const IDLE_DEMO = 25;     // seconds without input before the piece plays by itself
+// ---------- pages (scroll or drag sideways; arrow keys) ----------
+const PAGES = ["dangle / point", "inspiration · dangle", "inspiration · point", "typography + drawing", "interaction"];
 
 // ---------- the research under the type: what came before ----------
 // Pictures are .webp files in IMG_BASE (the repo's visual-research/ folder). The browser passes its own folder.
@@ -77,17 +79,30 @@ const INSP_POINT         = [
   { f: "p10", cap: "Portraits joined by red lines" },
   { f: "p11", cap: "Pictures laid along the years" },
 ];
-// in between: the browser on its way here
-const STAGES         = [
-  { f: "s3", short: "Nov 27 · Chrome look", cap: "Nov 27 · Chrome look: pages pinned beside red yarn" },
-  { f: "s4", short: "Nov 29 · History", cap: "Nov 29 · History: every link a thread; gone pages fall" },
-  { f: "s5", short: "Nov 30 · retro + yarn", cap: "Nov 30 · Retro desktop: DANGLE tiles hang, POINT tiles are pinned" },
-  { f: "s6", short: "Dec · black and white", cap: "Dec · Black and white: red only for what dangled" },
+// in between: three steps of ideation, from the pictures to the type study. Each names the pictures it came from.
+const STEPS = [
+  { refs: ["d07", "d03"], cap: "1 · Words on cards, hung like photographs on threads." },
+  { refs: ["p02", "p01"], cap: "2 · Cut the card: each letter on its own thread. POINT is pinned." },
+  { refs: ["d02", "p05"], cap: "3 · Drop the paper. Letters hang bare; the thread becomes a pointer." },
+];
+// typography + drawing: the studies from the Figma board
+const DRAWS         = [
+  { f: "w01", cap: "Draw 01 · point: a page is pointed at" },
+  { f: "w02", cap: "Draw 01 · point, again and again: a page is regenerated" },
+  { f: "w03", cap: "Draw 02 · point, dangled-point, dangle: found, not accessible, error/404" },
+  { f: "w11", cap: "Draw 03 · pages as circles, links as lines" },
+  { f: "w05", cap: "Draw 03 · the web of pages, red where it dangled" },
+  { f: "w04", cap: "Draw 03 · trails: one row per sitting" },
+  { f: "w09", cap: "Draw 03 · links as quoted words between pages" },
+  { f: "w06", cap: "Draw 03 · bookmarks threaded on one line" },
+  { f: "w07", cap: "Draw 03 · DANGLE tiles hang, POINT tiles are pinned" },
+  { f: "w08", cap: "Draw 03 · gone bookmarks fall to the floor" },
+  { f: "w10", cap: "Draw 03 · a profile card" },
 ];
 
               
              
-                     
+                                                                                  
                                                        
                            
                
@@ -150,7 +165,7 @@ function mountDanglePoint(cv                   , opts                   = {})   
   const FREEZE = params.has("t") ? parseFloat(params.get("t") || "0") : null;
   const base = opts.img ?? params.get("img") ?? IMG_BASE;
   const pics                                   = {};
-  [...INSP_DANGLE, ...INSP_POINT, ...STAGES].forEach((it) => { const im = new Image(); im.src = base + it.f + ".webp"; pics[it.f] = im; });
+  [...INSP_DANGLE, ...INSP_POINT, ...DRAWS].forEach((it) => { const im = new Image(); im.src = base + it.f + ".webp"; pics[it.f] = im; });
   let lb = -1;          // the picture open in the lightbox
   let swallow = false;  // the click that closes the lightbox does nothing else
 
@@ -158,7 +173,9 @@ function mountDanglePoint(cv                   , opts                   = {})   
   let G          = [];
   let P            = [];
   const mouse = { x: -999, y: -999, vx: 0, vy: 0, down: false, drag: -1, moved: 0 };
-  let lastInput = 0, now = 0, demoAt = 0, RAIL = 0;
+  let lastInput = 0, now = 0, demoAt = 0;
+  let camX = 0, camT = 0, wheelAt = -9;                 // the view slides sideways over the pages
+  let pan                                    = null;    // dragging empty paper pans
 
   // ---------- layout ----------
   function build() {
@@ -170,7 +187,7 @@ function mountDanglePoint(cv                   , opts                   = {})   
     "dangle".split("").forEach((ch, i) => {
       const ax = x0 + (x1 - x0) * (i / 5);
       G.push(blank(ch, "dangle", i % FACES.length, S * (0.85 + r() * 0.35), {
-        ax, ay: H * 0.09, len: H * (0.1 + r() * 0.2), th: (r() - 0.5) * 0.3,
+        ax, ay: H * 0.09, len: H * (0.14 + r() * 0.3), th: (r() - 0.5) * 0.3,
       }));
     });
     // POINT: pinned in a column on the right, stacked tight like the type reference
@@ -184,26 +201,77 @@ function mountDanglePoint(cv                   , opts                   = {})   
     const map = [[6, 0], [7, 2], [8, 3], [9, 4], [10, 5]];
     map.forEach(([a, b]) => P.push({ from: a, to: b, tx: 0, ty: 0, born: -9 }));
 
-    // the research, bottom left. One rail: the floor of the letters, the ceiling of the pictures
-    RAIL = H * 0.6;
-    const dS = G.length, dx0 = W * 0.06, dx1 = W * 0.34;
-    INSP_DANGLE.forEach((it, i) => G.push(blank("", "dangle", 0, H * 0.09, {
+    // narrow windows: pictures and sketches shrink with the page width
+    const k = Math.min(1, W / (H * 1.6));
+    // page 2: the first inspiration that hangs, on one rail across the page
+    const dS = G.length, X1 = W;
+    // short and long strings take turns, so neighbours hang at different heights and do not cover each other
+    INSP_DANGLE.forEach((it, i) => G.push(blank("", "dangle", 0, H * 0.26 * k, {
       kind: "img", img: pics[it.f], cap: it.cap,
-      ax: dx0 + ((dx1 - dx0) * i) / (INSP_DANGLE.length - 1), ay: RAIL, len: 8 + r() * 42, th: (r() - 0.5) * 0.2,
+      ax: X1 + W * (0.13 + (0.74 * i) / (INSP_DANGLE.length - 1)), ay: H * 0.16,
+      len: H * (i % 2 ? 0.33 + r() * 0.04 : 0.03 + r() * 0.05), th: (r() - 0.5) * 0.2,
     })));
-    const pS = G.length;
-    INSP_POINT.forEach((it, i) => G.push(blank("", "point", 0, H * 0.062, {
-      kind: "img", img: pics[it.f], cap: it.cap,
-      px: W * (0.43 + (i % 4) * 0.058) + (r() - 0.5) * 14, py: RAIL + H * (0.06 + Math.floor(i / 4) * 0.072) + (r() - 0.5) * 8,
-      rot: (r() - 0.5) * 0.14,
+    // page 3: the inspiration that points, pinned, each joined to the next
+    const pS = G.length, X2 = W * 2;
+    INSP_POINT.forEach((it, i) => {
+      const row = Math.floor(i / 4), col = row % 2 ? 3 - (i % 4) : i % 4;   // a path that snakes down the page
+      G.push(blank("", "point", 0, H * 0.19 * k, {
+        kind: "img", img: pics[it.f], cap: it.cap,
+        px: X2 + W * (0.15 + col * 0.233) + (r() - 0.5) * 30, py: H * (0.27 + row * 0.25) + (r() - 0.5) * 20, rot: (r() - 0.5) * 0.1,
+      }));
+    });
+    for (let i = 0; i < INSP_POINT.length - 1; i++) P.push({ from: pS + i, to: pS + i + 1, tx: 0, ty: 0, born: -9, label: "" });
+    // page 5: interaction, from the pictures to the type study. Three columns; in each, the pictures it came from point down at the sketch
+    const X3 = W * 4, CW = W * 0.3;   // page 5
+    const refsAt = (col        , refs          ) => {
+      const cx = X3 + W * 0.05 + col * (CW + W * 0.025);
+      const at = G.length;
+      refs.forEach((f, k) => {
+        const it = [...INSP_DANGLE, ...INSP_POINT].find((x) => x.f === f) ;
+        G.push(blank("", "point", 0, H * 0.12 * k, { kind: "img", img: pics[f], cap: it.cap, px: cx + CW * (0.25 + k * 0.4), py: H * 0.24, rot: (k ? 1 : -1) * 0.04 }));
+      });
+      return { cx, at };
+    };
+    // 1: words on cards
+    const c1 = refsAt(0, STEPS[0].refs), rail1 = H * 0.42, k1 = G.length;
+    ["dangle", "point"].forEach((wd, j) => G.push(blank(wd, "dangle", 0, H * 0.07 * k, {
+      kind: "card", ax: c1.cx + CW * (0.3 + j * 0.42), ay: rail1, len: H * (0.07 + j * 0.1), th: (r() - 0.5) * 0.2,
     })));
-    const sS = G.length;
-    STAGES.forEach((it, i) => G.push(blank("", "point", 0, H * 0.075, {
-      kind: "img", img: pics[it.f], cap: it.cap, short: it.short, px: W * (0.09 + i * 0.15), py: H * 0.895, rot: 0,
+    // 2: one letter, one thread; POINT pinned below, joined to them
+    const c2 = refsAt(1, STEPS[1].refs), k2 = G.length;
+    "dangle".split("").forEach((ch, j) => G.push(blank(ch, "dangle", 0, H * 0.05 * k, {
+      kind: "card", ax: c2.cx + CW * (0.08 + j * 0.17), ay: rail1, len: H * (0.03 + r() * 0.12), th: (r() - 0.5) * 0.2,
     })));
-    // the stages point one to the next; three pictures point at the stage they led to
-    for (let i = 0; i < STAGES.length - 1; i++) P.push({ from: sS + i, to: sS + i + 1, tx: 0, ty: 0, born: -9, label: "" });
-    [[dS + 6, sS], [dS + 2, sS + 1], [pS + 10, sS + 2]].forEach(([a, b]) => P.push({ from: a, to: b, tx: 0, ty: 0, born: -9, label: "" }));
+    const k2p = G.length;
+    "point".split("").forEach((ch, j) => G.push(blank(ch, "point", 0, H * 0.045 * k, {
+      kind: "card", px: c2.cx + CW * (0.15 + j * 0.17), py: H * 0.72, rot: (r() - 0.5) * 0.1,
+    })));
+    [[0, 0], [2, 3], [4, 5]].forEach(([a, b]) => P.push({ from: k2p + a, to: k2 + b, tx: 0, ty: 0, born: -9, label: "" }));
+    // 3: bare letters in mixed faces, and the pointer drawn as the thread
+    const c3 = refsAt(2, STEPS[2].refs), k3 = G.length;
+    "dangle".split("").forEach((ch, j) => G.push(blank(ch, "dangle", (j * 2) % FACES.length, H * 0.075 * k, {
+      ax: c3.cx + CW * (0.08 + j * 0.15), ay: rail1, len: H * (0.04 + r() * 0.12), th: (r() - 0.5) * 0.2,
+    })));
+    const k3p = G.length;
+    "point".split("").forEach((ch, j) => G.push(blank(ch, "point", (j * 2 + 1) % FACES.length, H * 0.065 * k, {
+      px: c3.cx + CW * (0.15 + j * 0.17), py: H * 0.74, rot: (r() - 0.5) * 0.1,
+    })));
+    [[0, 0], [3, 4]].forEach(([a, b]) => P.push({ from: k3p + a, to: k3 + b, tx: 0, ty: 0, born: -9 }));
+    // the refs point down at their sketch
+    [[c1.at, k1], [c1.at + 1, k1 + 1], [c2.at, k2 + 2], [c2.at + 1, k2p + 1], [c3.at, k3 + 1], [c3.at + 1, k3p + 2]]
+      .forEach(([a, b]) => P.push({ from: a, to: b, tx: 0, ty: 0, born: -9, label: "" }));
+    // page 4: drawing studies on the right (typography is drawn live on the left, see draw())
+    const X4 = W * 3;   // page 4
+    const dw = (i        , h        , x        , y        ) => {
+      const it = DRAWS[i];
+      G.push(blank("", "point", 0, h, { kind: "img", img: pics[it.f], cap: it.cap, px: X4 + W * x, py: H * y, rot: 0 }));
+    };
+    // [which, x, y, height] as fractions of the page
+    [[0, 0.62, 0.2, 0.075], [1, 0.84, 0.2, 0.075], [2, 0.73, 0.33, 0.09],
+     [3, 0.59, 0.5, 0.1], [4, 0.75, 0.5, 0.1], [5, 0.91, 0.5, 0.08],
+     [6, 0.6, 0.69, 0.08], [7, 0.76, 0.69, 0.15], [8, 0.895, 0.69, 0.065],
+     [9, 0.62, 0.87, 0.1], [10, 0.86, 0.87, 0.15]].forEach(([i, x, y, h]) => dw(i, H * h * k, x, y));
+    void dS;
   }
   function blank(ch        , word               , face        , size        , o                )        {
     return {
@@ -212,15 +280,24 @@ function mountDanglePoint(cv                   , opts                   = {})   
     };
   }
   function resize() {
+    const page = W ? Math.round(camT / W) : FREEZE !== null ? Number(params.get("page") || 0) : 0;
     DPR = Math.min(2, window.devicePixelRatio || 1);
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = W * DPR; cv.height = H * DPR;
     build();
+    camX = camT = page * W;
   }
+  const maxCam = () => (PAGES.length - 1) * W;
+  const go = (page        ) => { camT = Math.max(0, Math.min(PAGES.length - 1, page)) * W; };
 
   // ---------- glyph geometry ----------
   const font = (g       ) => `${g.size}px '${FACES[g.face]}', ${LABEL_FONT}`;
   function box(g       ) {
+    if (g.kind === "card") {
+      c.font = `${g.size}px '${FACES[0]}', ${LABEL_FONT}`;
+      const w = c.measureText(g.ch).width + g.size * 0.5, h = g.size * 1.15;
+      return { w, h, asc: h, l: 0, rr: w };
+    }
     if (g.kind === "img") {
       const im = g.img, ar = im && im.naturalWidth ? im.naturalWidth / im.naturalHeight : 0.75;
       const h = g.size, w = h * ar;
@@ -304,7 +381,9 @@ function mountDanglePoint(cv                   , opts                   = {})   
   // ---------- input ----------
   const pos = (e              ) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   function onMove(e              ) {
-    const [x, y] = pos(e);
+    const [sx, y] = pos(e);
+    if (pan) { camX = camT = Math.max(0, Math.min(maxCam(), pan.cam - (sx - pan.x))); }
+    const x = sx + camX;
     mouse.vx = x - mouse.x; mouse.vy = y - mouse.y; mouse.x = x; mouse.y = y;
     if (mouse.down) mouse.moved += Math.hypot(mouse.vx, mouse.vy);
     lastInput = now;
@@ -321,21 +400,33 @@ function mountDanglePoint(cv                   , opts                   = {})   
       const p = pose(g), d = Math.hypot(x - p.x, y - p.y), R = p.b.h * WIND_RADIUS;
       if (d < R) g.om += (mouse.vx * WIND * (1 - d / R) * 60) / Math.sqrt(g.len / 100 + 1) / 60 * 6;
     });
-    cv.style.cursor = h >= 0 || hitGhost(x, y) >= 0 ? "pointer" : "default";
+    typoHover = h < 0 ? typoHit(x, y) : -1;
+    cv.style.cursor = pan ? "grabbing" : typoHover >= 0 ? "pointer" : h >= 0 ? "pointer" : hitGhost(x, y) >= 0 || navHit(sx, y) >= 0 ? "pointer" : "default";
   }
   function onDown(e              ) {
     audio.wake();
-    const [x, y] = pos(e);
+    const [sx, y] = pos(e), x = sx + camX;
     mouse.x = x; mouse.y = y; mouse.down = true; mouse.moved = 0; lastInput = now;
     if (lb >= 0) { lb = -1; swallow = true; mouse.drag = -1; return; }
     swallow = false;
     mouse.drag = hit(x, y);
+    if (mouse.drag < 0 && hitGhost(x, y) < 0 && navHit(sx, y) < 0 && typoHit(x, y) < 0) pan = { x: sx, cam: camX };
     cv.setPointerCapture(e.pointerId);
   }
   function onUp(e              ) {
-    const [x, y] = pos(e);
+    const [sx, y] = pos(e), x = sx + camX;
     mouse.down = false; lastInput = now;
     if (swallow) { swallow = false; return; }
+    if (pan) {
+      // a flick of an eighth of the page turns it; less springs back
+      const dx = sx - pan.x, from = Math.round(pan.cam / W); pan = null;
+      go(from + (dx < -W / 8 ? 1 : dx > W / 8 ? -1 : 0));
+      if (Math.abs(dx) > 5) return;
+    }
+    const nv = navHit(sx, y);
+    if (nv >= 0 && mouse.drag < 0) { go(nv); return; }
+    const ty = mouse.drag < 0 ? typoHit(x, y) : -1;
+    if (ty >= 0) { typoSet = ty; G.forEach((g) => { if (g.kind === "ch" && g.ax < W && g.px < W) g.face = ty; }); audio.face(); return; }
     const from = mouse.drag; mouse.drag = -1;
     if (from >= 0 && mouse.moved > 14) {
       const to = hit(x, y), gh = hitGhost(x, y);
@@ -353,6 +444,8 @@ function mountDanglePoint(cv                   , opts                   = {})   
   }
   function onKey(e               ) {
     if (e.key === "r" || e.key === "R") { build(); lb = -1; }
+    if (e.key === "ArrowRight") go(Math.round(camT / W) + 1);
+    if (e.key === "ArrowLeft") go(Math.round(camT / W) - 1);
     if (e.key === "Escape" && lb >= 0) { lb = -1; e.stopImmediatePropagation(); }  // close only the picture, not the window around it
   }
 
@@ -360,9 +453,8 @@ function mountDanglePoint(cv                   , opts                   = {})   
   const DEMO                         = [
     [1.2, () => { cut(2); }],                                           // n of dangle falls
     [3.0, () => { nextFace(7); nextFace(4); }],
-    [4.2, () => addPointer(8, null, W * 0.64, H * 0.13)],                // i points at nothing: ?
+    [4.2, () => addPointer(8, null, W * 0.55, H * 0.88)],               // i points at nothing: ?
     [5.0, () => { cut(4); }],                                           // l falls
-    [6.0, () => { cut(13); }],                                          // a hanging picture falls
     [9.5, () => { regenerate(2); addPointer(6, 2, 0, 0); }],             // pointed at again: n comes back
   ];
   let demoIdx = 0;
@@ -370,8 +462,11 @@ function mountDanglePoint(cv                   , opts                   = {})   
   // ---------- step ----------
   function step(dt        ) {
     now += dt;
+    if (!pan && now - wheelAt > 0.2) camT = Math.round(camT / W) * W;     // settle on a page
+    camX += (camT - camX) * Math.min(1, dt * 10);
+    if (Math.abs(camT - camX) < 0.5) camX = camT;
     if (FREEZE === null && now - lastInput > IDLE_DEMO) {
-      if (demoIdx === 0) demoAt = now;
+      if (demoIdx === 0) { demoAt = now; camT = 0; }
       while (demoIdx < DEMO.length && now - demoAt >= DEMO[demoIdx][0]) DEMO[demoIdx++][1]();
       if (demoIdx >= DEMO.length && now - demoAt > 16) { build(); demoIdx = 0; lastInput = now - IDLE_DEMO; demoAt = now; }
     } else if (FREEZE === null) demoIdx = 0;
@@ -389,14 +484,14 @@ function mountDanglePoint(cv                   , opts                   = {})   
       if (g.state === "falling") {
         g.fvy += GRAVITY * dt; g.fx += g.fvx * dt; g.fy += g.fvy * dt; g.frot += g.fvr * dt;
         // letters land on the research rail; pictures fall to the bottom of the window
-        const b = box(g), onRail = g.kind === "ch" && g.fx > W * 0.035 && g.fx < W * 0.645;
-        const floor = (onRail ? RAIL - 2 : g.kind === "img" ? H - 6 : H - 18) - b.h / 2;
+        const b = box(g), floor = H - 34 - b.h / 2;   // above the page names
         if (g.fy > floor) {
           g.fy = floor;
           if (g.fvy > 500) { g.fvy *= -0.28; g.fvx *= 0.5; g.fvr *= 0.4; audio.thud(); }
           else { g.state = "lying"; g.t = 0; g.frot = Math.max(-0.5, Math.min(0.5, g.frot % (Math.PI * 2))); }
         }
-        if (g.fx < 20 || g.fx > W - 20) g.fvx *= -0.5;
+        const pg = Math.floor(g.ax / W) * W || Math.floor(g.px / W) * W;
+        if (g.fx < pg + 20 || g.fx > pg + W - 20) g.fvx *= -0.5;
       } else if (g.state === "lying" && g.t > LIE_TIME + FADE_TIME) { g.state = "gone"; g.t = 0; }
     }
   }
@@ -434,9 +529,27 @@ function mountDanglePoint(cv                   , opts                   = {})   
     if (g.word === "dangle" && !alive(g)) return { ...ghost(g), dead: true };
     return { ...pose(g), dead: false };
   }
+  let navRects             = [];
+  let typo             = [], typoHover = -1, typoSet = -1;
+  const typoHit = (x        , y        ) => typo.findIndex(([rx, ry, rw, rh]) => x >= rx && x <= rx + rw && y >= ry && y <= ry + rh);
+  function navHit(x        , y        ) {
+    return navRects.findIndex(([rx, ry, rw, rh]) => x >= rx && x <= rx + rw && y >= ry && y <= ry + rh);
+  }
   function label(t        , x        , y        ) {
     c.font = `600 10.5px ${LABEL_FONT}`; c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#5C5C58";
     (c       ).letterSpacing = "0.6px"; c.fillText(t.toUpperCase(), x, y); (c       ).letterSpacing = "0px";
+  }
+  // text that wraps inside maxW; returns the y under the last line
+  function wrapText(t        , x        , y        , maxW        , col = INK, lineH = 16) {
+    c.font = `12px ${LABEL_FONT}`;
+    let line = "";
+    for (const w of t.split(" ")) {
+      const tryL = line ? line + " " + w : w;
+      if (c.measureText(tryL).width > maxW && line) { smallText(line, x, y, "left", col); y += lineH; line = w; }
+      else line = tryL;
+    }
+    if (line) smallText(line, x, y, "left", col);
+    return y + lineH;
   }
   function smallText(t        , x        , y        , align                  = "left", col = INK) {
     c.font = `12px ${LABEL_FONT}`; c.textAlign = align; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(t, x, y);
@@ -445,24 +558,54 @@ function mountDanglePoint(cv                   , opts                   = {})   
   function draw() {
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
     c.fillStyle = PAPER; c.fillRect(0, 0, W, H);
+    c.setTransform(DPR, 0, 0, DPR, -camX * DPR, 0);   // the pages, side by side
 
     // the line everything hangs from
     const dl = G.filter((g) => g.word === "dangle");
-    const tl = dl.filter((g) => g.kind === "ch");
+    const tl = dl.filter((g) => g.kind === "ch" && g.ax < W);
     if (tl.length) {
       c.strokeStyle = INK; c.lineWidth = LINE_W; c.setLineDash([]);
       c.beginPath(); c.moveTo(tl[0].ax - 40, tl[0].ay); c.lineTo(tl[tl.length - 1].ax + 40, tl[0].ay); c.stroke();
       smallText("dangle (v.)  to hang loosely; to be suspended so as to sway", tl[0].ax - 40, tl[0].ay - 16);
     }
     const pl = G.filter((g) => g.word === "point");
-    // the research rail and its labels
+    // pages 2–4: a title each; page 2's rail
     c.strokeStyle = INK; c.lineWidth = LINE_W; c.setLineDash([]);
-    c.beginPath(); c.moveTo(W * 0.035, RAIL); c.lineTo(W * 0.645, RAIL); c.stroke();
-    label("inspiration · dangle", W * 0.035, RAIL - 12);
-    label("inspiration · point", W * 0.4, RAIL - 12);
-    label("in between · the browser on its way here", W * 0.035, H * 0.895 - H * 0.0375 - 20);
+    c.beginPath(); c.moveTo(W * 1.05, H * 0.16); c.lineTo(W * 1.95, H * 0.16); c.stroke();
+    label("inspiration · dangle", W * 1.05, H * 0.07); wrapText("What I looked at first, sorted by verb. Dangle: things that hang and sway.", W * 1.05, H * 0.07 + 20, W * 0.9, "#5C5C58");
+    label("inspiration · point", W * 2.05, H * 0.07); wrapText("Point: lines that join one thing to another.", W * 2.05, H * 0.07 + 20, W * 0.9, "#5C5C58");
+    label("interaction", W * 4.05, H * 0.07); wrapText("From the pictures to the type study, in three steps.", W * 4.05, H * 0.07 + 20, W * 0.9, "#5C5C58");
+    c.strokeStyle = INK; c.lineWidth = LINE_W; c.setLineDash([]);
+    STEPS.forEach((st, i) => {
+      const cx = W * 4.05 + i * (W * 0.325);
+      c.beginPath(); c.moveTo(cx, H * 0.42); c.lineTo(cx + W * 0.3, H * 0.42); c.stroke();
+      wrapText(st.cap, cx, H * 0.86, W * 0.29, INK);
+    });
+    smallText("then → 1  dangle / point", W * 4.95, H * 0.07, "right", "#5C5C58");
+    // page 4: typography, live in the six faces; hover a row and it hangs, click it to set the letters on page 1
+    label("typography", W * 3.05, H * 0.07); wrapText("Six faces for one verb. Hover a row; click it to set page 1 in that face.", W * 3.05, H * 0.07 + 20, W * 0.42, "#5C5C58");
+    label("drawing", W * 3.55, H * 0.07); wrapText("Studies from the board: Draw 01–03.", W * 3.55, H * 0.07 + 20, W * 0.42, "#5C5C58");
+    typo = [];
+    FACES.forEach((f, i) => {
+      c.font = `100px '${f}', ${LABEL_FONT}`;
+      const fitSz = (100 * W * 0.42) / c.measureText("dangle  point").width;
+      const y = H * (0.2 + i * 0.125), x0 = W * 3.05, sz = Math.min(H * 0.075, fitSz), hov = typoHover === i;
+      smallText(f + (typoSet === i ? "   · set on page 1" : ""), x0, y - sz * 0.25, "left", typoSet === i ? INK : "#8A8A90");
+      c.font = `${sz}px '${f}', ${LABEL_FONT}`; c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = INK;
+      let x = x0;
+      for (const [k, ch] of [..."dangle  point"].entries()) {
+        const w = c.measureText(ch).width;
+        c.save();
+        c.translate(x + w / 2, y + sz * 0.1);
+        // hovered: the DANGLE letters hang and sway from their tops; POINT stays put
+        if (hov && k < 6) { c.translate(0, sz * 0.05 + k * 2); c.rotate(Math.sin(now * 3 + k * 0.9) * 0.18); }
+        c.fillText(ch, -w / 2, sz * 0.72);
+        c.restore();
+        x += w;
+      }
+      typo.push([x0 - 8, y - sz * 0.45, x - x0 + 16, sz * 1.1]);
+    });
     if (pl.length) smallText("point (v.)  to direct attention toward", W * 0.8, H * 0.05, "center");
-    smallText("hover · drag from anything to point · click what hangs to cut it · click ? to point at it again · click a pinned picture to open it · R reset", W - 20, H - 12, "right", "#8A8A90");
 
     // strings and ghosts
     for (const g of dl) {
@@ -508,8 +651,8 @@ function mountDanglePoint(cv                   , opts                   = {})   
     // the arrow being drawn
     if (mouse.down && mouse.drag >= 0 && mouse.moved > 14) {
       const pa = pose(G[mouse.drag]);
-      const [x0, y0] = edge(pa, mouse.x, mouse.y);
-      arrow(x0, y0, mouse.x, mouse.y, false, true, "point");
+      const [x0, y0] = edge(pa, mouse.x + camX, mouse.y);
+      arrow(x0, y0, mouse.x + camX, mouse.y, false, true, "point");
     }
 
     // letters
@@ -522,7 +665,15 @@ function mountDanglePoint(cv                   , opts                   = {})   
       c.globalAlpha = alpha;
       c.translate(p.x, p.y); c.rotate(p.rot);
       const lost = g.state === "falling" || g.state === "lying";
-      if (g.kind === "img") {
+      if (g.kind === "card") {
+        const w = p.b.w, h = p.b.h;
+        c.fillStyle = "#FFFFFF"; c.fillRect(-w / 2, -h / 2, w, h);
+        c.strokeStyle = lost ? GONE : INK; c.lineWidth = 1; c.setLineDash([]); c.strokeRect(-w / 2, -h / 2, w, h);
+        c.font = `${g.size}px '${FACES[0]}', ${LABEL_FONT}`; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillStyle = lost ? GONE : INK; c.fillText(g.ch, 0, h * 0.04);
+        if (g.word === "point") { c.fillStyle = INK; c.beginPath(); c.arc(0, -h / 2 - 5, 2.5, 0, Math.PI * 2); c.fill(); }
+        if (g.word === "dangle") { c.fillStyle = PAPER; c.beginPath(); c.arc(0, -h / 2 + 5, 2, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      } else if (g.kind === "img") {
         const w = p.b.w, h = p.b.h, im = g.img;
         if (im && im.complete && im.naturalWidth) c.drawImage(im, -w / 2, -h / 2, w, h);
         else { c.fillStyle = "#E2E2E4"; c.fillRect(-w / 2, -h / 2, w, h); }
@@ -548,11 +699,30 @@ function mountDanglePoint(cv                   , opts                   = {})   
       c.restore();
     }
 
+    // screen layer: page names, hints, the hover card, the lightbox
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const cur = Math.round(camX / W);
+    navRects = [];
+    c.font = `12px ${LABEL_FONT}`; c.textBaseline = "middle";
+    let nx = 20;
+    PAGES.forEach((name, i) => {
+      const t = `${i + 1}  ${name}`, w = c.measureText(t).width;
+      c.textAlign = "left"; c.fillStyle = i === cur ? INK : "#8A8A90"; c.fillText(t, nx, H - 14);
+      if (i === cur) { c.fillRect(nx, H - 6, w, 1.25); }
+      navRects.push([nx - 6, H - 28, w + 12, 28]);
+      nx += w + 22;
+    });
+    const hint = cur === 0 ? "hover · drag from a letter · click a hanging letter · click ? to point at it again · → more"
+      : "hover a picture · click a pinned one to open it · click a hanging one to cut it · scroll or drag sideways · ←  →";
+    c.font = `12px ${LABEL_FONT}`;
+    const fits = c.measureText(hint).width < W - nx - 30;
+    if (fits) smallText(hint, W - 20, H - 14, "right", "#8A8A90");
+    else { c.fillStyle = PAPER; c.fillRect(0, H - 44, W, 18); smallText(hint, 20, H - 36, "left", "#8A8A90"); }
     // a picture under the cursor shows itself bigger, with what it is
     const hv = G.findIndex((g) => g.hover && g.kind === "img");
-    if (hv >= 0 && lb < 0 && !mouse.down) {
+    if (hv >= 0 && lb < 0 && !mouse.down && G[hv].size < H * 0.25) {
       const p = pose(G[hv]);
-      card(G[hv], Math.min(380, W * 0.3), Math.min(300, H * 0.36), p.x, p.y - p.b.h / 2 - 14, p.y + p.b.h / 2 + 14);
+      card(G[hv], Math.min(420, W * 0.32), Math.min(340, H * 0.4), p.x - camX, p.y - p.b.h / 2 - 14, p.y + p.b.h / 2 + 14);
     }
     if (lb >= 0) {
       c.fillStyle = "rgba(245,245,245,.94)"; c.fillRect(0, 0, W, H);
@@ -579,6 +749,12 @@ function mountDanglePoint(cv                   , opts                   = {})   
   resize();
   const ro = new ResizeObserver(() => { if (cv.clientWidth !== W || cv.clientHeight !== H) resize(); });
   ro.observe(cv);
+  const onWheel = (e            ) => {
+    e.preventDefault();
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    camT = Math.max(0, Math.min(maxCam(), camT + d)); camX = camT; wheelAt = now; lastInput = now;
+  };
+  cv.addEventListener("wheel", onWheel, { passive: false });
   cv.addEventListener("pointermove", onMove);
   cv.addEventListener("pointerdown", onDown);
   cv.addEventListener("pointerup", onUp);
@@ -602,6 +778,7 @@ function mountDanglePoint(cv                   , opts                   = {})   
     cancelAnimationFrame(raf); clearTimeout(raf);
     ro.disconnect();
     window.removeEventListener("keydown", onKey, true);
+    cv.removeEventListener("wheel", onWheel);
     cv.removeEventListener("pointermove", onMove);
     cv.removeEventListener("pointerdown", onDown);
     cv.removeEventListener("pointerup", onUp);
