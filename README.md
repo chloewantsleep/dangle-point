@@ -3,8 +3,8 @@
 ## Contents
 
 | **1. [Proposal and critique](#1-proposal-and-critique)** | [Online](https://dangle-point.vercel.app/proposal) · [PDF](docs/proposal.pdf) |
-|---|---|
-| **2. [Prototype demo](#2-prototype-demo)** | An Electron browser (this repository) · [web demo](https://chloewantsleep.github.io/dangle-point/) |
+|:---|:---|
+| **2. [Prototype demo](#2-prototype-demo)** | [Web demo](https://chloewantsleep.github.io/dangle-point/) · [Chrome extension](#the-chrome-extension) · [app](#running-it) |
 | **3. [Visual research catalog](#3-visual-research-catalog)** | [Online](https://dangle-point.vercel.app/visual-research): type study, inspiration, typography + drawing, interaction |
 
 ---
@@ -43,7 +43,9 @@ Can a browser remember *why* we arrived somewhere, not only *that* we did? Can s
 
 ## 2. Prototype demo
 
-**Try it in your browser: [chloewantsleep.github.io/dangle-point](https://chloewantsleep.github.io/dangle-point/)** (pictures of a few real pages; nothing to install). The full browser runs as an app: see [Running it](#running-it).
+- **Web demo:** [chloewantsleep.github.io/dangle-point](https://chloewantsleep.github.io/dangle-point/), with pictures of a few real pages; nothing to install.
+- **Chrome extension:** the same ideas in everyday browsing, in [`extension/`](extension/); see [The Chrome extension](#the-chrome-extension).
+- **App:** the full Electron browser (this repository); see [Running it](#running-it).
 
 ### The idea: dangle / point
 
@@ -57,14 +59,6 @@ Dangle Point makes the two verbs visible:
 - **dangle**: when an address leads nowhere, its card turns red, falls to the floor and fades away. A red dashed outline stays where it was, and the line still points there.
 
 Red means one thing only: something dangled.
-
-The project has two halves:
-
-| | |
-|---|---|
-| **The browser** (this folder) | An Electron browser: the speculative half, built for the exhibition. |
-| **The extension** ([`extension/`](extension/)) | A Chrome extension: the useful half, to bring the same ideas into everyday browsing. |
-| **The web demo** ([`web/`](web/)) | The browser as a web page, with pictures of a few real pages: [try it](https://chloewantsleep.github.io/dangle-point/). |
 
 The browser is drawn as an old desktop computer, in black and white (white paper, thin black lines, pinstriped title bars); red is kept for what dangled. The first version, drawn like Chrome, is kept on the [`chrome-style`](https://github.com/chloewantsleep/dangle-point/tree/chrome-style) branch.
 
