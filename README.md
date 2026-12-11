@@ -64,26 +64,13 @@ The browser is drawn as an old desktop computer, in black and white (white paper
 
 ### A tour of the browser
 
-#### Home
-
-Just a search box in the middle of the page. When it is empty, questions roll through it, like *What happened to Google Reader?* or *Where did GeoCities go?*. Click one to ask it.
-
-In the bottom-left corner, **Proposal** opens the project's proposal and critical position (also in [`docs/proposal.md`](docs/proposal.md)), and **Visual research** opens the dangle / point type study: DANGLE hangs on strings, POINT is pinned, and every arrow is a pointer. Cut a string and the letter falls; what is missing turns red, and pointing at it again brings it back.
-
-#### Bookmarks that decay
-
-A bookmark folder opens as a thread dropping from the bookmarks bar, with each bookmark threaded on it like a card.
-
-- **Green**: still there.
-- **Orange**: moved; it still points somewhere, just not where it did. These hang on a fork of the thread, a little crooked.
-- **Grey**: not sure.
-- **Red**: points at nothing. These slip off the thread, decay by how many years it has been since the Wayback Machine last saw anything there, and fall to the floor.
-
-#### History: one card, three views
+#### History
 
 ![The History side panel, updating as links are followed](docs/screenshots/side-panel.jpg)
 
 History is always open as a side panel at the right of the window, hung from the round **History** button on a thread. It updates as you browse: each page you reach, which link led there (`← "via"`, `typed`, `new tab`), how often it turns up (`×N`), and what you did on it. Pages that lead nowhere turn red.
+
+#### Expand to all: List and Web
 
 **Expand to all** (or the History button, or **H**) grows the side panel into a big card over the window, and the History button turns black while it is open; its cards fly to the same pages there, and closing shrinks it back. List and Web are white on black. Every page card says how it was reached: a solid line for a page you typed or opened (green dot), a dashed line for a page reached by a link (yellow dot), and a filled red card for a page that dangled. The same history can be read three ways, switched at the bottom right, each with a **Key** at the bottom left:
 
@@ -97,31 +84,50 @@ It opens on the newest part: the visitor's own trail (*YOU · TODAY*). Click any
 
 **Web**: each page appears once, and the line between two pages gets thicker the more often that way was followed. A red dashed line means the way always led nowhere. The first time it opens, a cursor shows that the timeline at the bottom can be dragged.
 
+#### Page view
+
 ![Page: the same history as a page you can read and search](docs/screenshots/history-page.jpg)
 
 **Page**: the same history as a page you can read and search: pages per year (a red dot marks each time a bookmark led nowhere), the most recent trails as strips on a thread, when each bookmark stopped pointing, and every page, newest first.
 
 Each view remembers where you left it while the card is open, so switching back and forth doesn't lose your place.
 
-#### What dangles, falls
+#### Everything else
+
+##### What dangles, falls
 
 In all three views, a page that led nowhere lets go **once it is on screen**: the red card tips, falls to the floor of the view, bounces once, lies there for a moment, and fades away over about eighteen seconds. A red dashed outline stays where it was, with its name faintly in it, and the line still points there. Anything off screen waits until you look at it.
 
 Closing a tab works the same way: the tab lets go of the tab bar at one corner, then falls and is gone.
 
-#### Nothing at this address
+##### Nothing at this address
 
 ![Nothing at this address: the source card has fallen; the line points at the error](docs/screenshots/gone.jpg)
 
 When an address leads nowhere, the page shows the pointer itself: the card it came from (the search page, the page with the link, or the address bar), a line to the address, and the address turning into its error (404, 403, *no server answers here*). Then the source card's line goes dashed, it loses its pin, and it falls. One folded line tells how often you reached the page before it went, and **Copies left** opens your own kept copy or the Wayback Machine's last.
 
-#### Profile and the Wayback Machine
+##### Bookmarks that decay
+
+A bookmark folder opens as a thread dropping from the bookmarks bar, with each bookmark threaded on it like a card.
+
+- **Green**: still there.
+- **Orange**: moved; it still points somewhere, just not where it did. These hang on a fork of the thread, a little crooked.
+- **Grey**: not sure.
+- **Red**: points at nothing. These slip off the thread, decay by how many years it has been since the Wayback Machine last saw anything there, and fall to the floor.
+
+##### Profile and the Wayback Machine
 
 <img src="docs/screenshots/profile.jpg" alt="The profile card, hung from the avatar" width="49%"> <img src="docs/screenshots/bookmarks.jpg" alt="A bookmark folder opened as a thread of cards" width="49%">
 
 The profile hangs from the avatar by one corner. Each count opens what it counts: **All Bookmarks**, **Browsing History**, and the **Wayback Machine**.
 
 The Wayback Machine page is the visitor's own archive: pages kept while they were still there (**Keep a copy**, saved as MHTML files in `~/Downloads/Dangle Point/`), pinned on threads. A page that has since gone still has its copy here, but its print has lost a pin and swings.
+
+##### Home
+
+Just a search box in the middle of the page. When it is empty, questions roll through it, like *What happened to Google Reader?* or *Where did GeoCities go?*. Click one to ask it.
+
+In the bottom-left corner, **Proposal** opens the project's proposal and critical position (also in [`docs/proposal.md`](docs/proposal.md)), and **Visual research** opens the dangle / point type study: DANGLE hangs on strings, POINT is pinned, and every arrow is a pointer. Cut a string and the letter falls; what is missing turns red, and pointing at it again brings it back.
 
 ---
 
