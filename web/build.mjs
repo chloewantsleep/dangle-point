@@ -17,8 +17,9 @@ write('index.html', read('index.html')
   .replace('<script src="app.js"></script>', '<script src="web/host.js"></script>\n<script src="app.js"></script>'));
 copy('app.js');
 // the pages the browser shows itself
-// (its Design system link opens the real GitHub page in a new browser tab, not a tab of the demo)
-write('start.html', guest(read('start.html'), 'web/guest.js').replace('<a href="https://github.com/chloewantsleep/dangle-point" target="_blank"', '<a data-local href="https://github.com/chloewantsleep/dangle-point" target="_blank"'));
+write('start.html', guest(read('start.html'), 'web/guest.js'));
+copy('visual-research.js');
+copy('visual-research');
 ['browsing-page.html', 'bookmarks-page.html', 'kept-page.html'].forEach(f => write(f, guest(read(f), 'web/guest.js')));
 // History's three views are frames of the window, not pages in a tab
 ['wall.html', 'wall.trails-version.html'].forEach(f => copy(f));
