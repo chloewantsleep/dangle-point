@@ -1,20 +1,15 @@
 # Dangle Point
 
-**Try it in your browser: [chloewantsleep.github.io/dangle-point](https://chloewantsleep.github.io/dangle-point/)** (a demo with pictures of a few real pages; nothing to install). The full browser runs as an app: see [Running it](#running-it).
+## Contents
 
-![The home page: a search box in the middle; History hangs at the right](docs/screenshots/home.jpg)
-
-## Deliverables
-
-| | |
+| **1. [Proposal and critique](#1-proposal-and-critique)** | [Online](https://dangle-point.vercel.app/proposal) · [PDF](docs/proposal.pdf) |
 |---|---|
-| **1. Interaction design build and demo** | The browser (this repository) and the [web demo](https://chloewantsleep.github.io/dangle-point/). |
-| **2. Visual research catalog** | [Open it](https://dangle-point.vercel.app/visual-research) · [screenshots below](#visual-research-catalog): five pages, turned sideways: the dangle / point type study, inspiration that dangles, inspiration that points, typography and drawing studies, and the steps from those pictures to the interaction. The same thing opens from **Visual research** on the home page. |
-| **3. Proposal and critical position** | [Read it online](https://dangle-point.vercel.app/proposal) · [full text below](#proposal-and-critical-position) · [Markdown](docs/proposal.md) · [PDF](docs/proposal.pdf) · [as a page](docs/proposal.html). It is the same text that opens from **Proposal** on the home page. |
+| **2. [Prototype demo](#2-prototype-demo)** | An Electron browser (this repository) · [web demo](https://chloewantsleep.github.io/dangle-point/) |
+| **3. [Visual research catalog](#3-visual-research-catalog)** | [Online](https://dangle-point.vercel.app/visual-research): type study, inspiration, typography + drawing, interaction |
 
 ---
 
-## Proposal and critical position
+## 1. Proposal and critique
 
 **[Read it online](https://dangle-point.vercel.app/proposal)** · [PDF](docs/proposal.pdf) · [Markdown](docs/proposal.md)
 
@@ -46,7 +41,11 @@ Can a browser remember *why* we arrived somewhere, not only *that* we did? Can s
 
 ---
 
-## The idea: dangle / point
+## 2. Prototype demo
+
+**Try it in your browser: [chloewantsleep.github.io/dangle-point](https://chloewantsleep.github.io/dangle-point/)** (pictures of a few real pages; nothing to install). The full browser runs as an app: see [Running it](#running-it).
+
+### The idea: dangle / point
 
 In programming, a **dangling pointer** is a pointer whose target has been freed. The memory is gone, but the pointer still holds the address and points at nothing.
 
@@ -69,17 +68,15 @@ The project has two halves:
 
 The browser is drawn as an old desktop computer, in black and white (white paper, thin black lines, pinstriped title bars); red is kept for what dangled. The first version, drawn like Chrome, is kept on the [`chrome-style`](https://github.com/chloewantsleep/dangle-point/tree/chrome-style) branch.
 
----
+### A tour of the browser
 
-## A tour of the browser
-
-### Home
+#### Home
 
 Just a search box in the middle of the page. When it is empty, questions roll through it, like *What happened to Google Reader?* or *Where did GeoCities go?*. Click one to ask it.
 
 In the bottom-left corner, **Proposal** opens the project's proposal and critical position (also in [`docs/proposal.md`](docs/proposal.md)), and **Visual research** opens the dangle / point type study: DANGLE hangs on strings, POINT is pinned, and every arrow is a pointer. Cut a string and the letter falls; what is missing turns red, and pointing at it again brings it back.
 
-### Bookmarks that decay
+#### Bookmarks that decay
 
 A bookmark folder opens as a thread dropping from the bookmarks bar, with each bookmark threaded on it like a card.
 
@@ -88,7 +85,7 @@ A bookmark folder opens as a thread dropping from the bookmarks bar, with each b
 - **Grey**: not sure.
 - **Red**: points at nothing. These slip off the thread, decay by how many years it has been since the Wayback Machine last saw anything there, and fall to the floor.
 
-### History: one card, three views
+#### History: one card, three views
 
 ![The History side panel, updating as links are followed](docs/screenshots/side-panel.jpg)
 
@@ -112,19 +109,19 @@ It opens on the newest part: the visitor's own trail (*YOU · TODAY*). Click any
 
 Each view remembers where you left it while the card is open, so switching back and forth doesn't lose your place.
 
-### What dangles, falls
+#### What dangles, falls
 
 In all three views, a page that led nowhere lets go **once it is on screen**: the red card tips, falls to the floor of the view, bounces once, lies there for a moment, and fades away over about eighteen seconds. A red dashed outline stays where it was, with its name faintly in it, and the line still points there. Anything off screen waits until you look at it.
 
 Closing a tab works the same way: the tab lets go of the tab bar at one corner, then falls and is gone.
 
-### Nothing at this address
+#### Nothing at this address
 
 ![Nothing at this address: the source card has fallen; the line points at the error](docs/screenshots/gone.jpg)
 
 When an address leads nowhere, the page shows the pointer itself: the card it came from (the search page, the page with the link, or the address bar), a line to the address, and the address turning into its error (404, 403, *no server answers here*). Then the source card's line goes dashed, it loses its pin, and it falls. One folded line tells how often you reached the page before it went, and **Copies left** opens your own kept copy or the Wayback Machine's last.
 
-### Profile and the Wayback Machine
+#### Profile and the Wayback Machine
 
 <img src="docs/screenshots/profile.jpg" alt="The profile card, hung from the avatar" width="49%"> <img src="docs/screenshots/bookmarks.jpg" alt="A bookmark folder opened as a thread of cards" width="49%">
 
@@ -134,35 +131,35 @@ The Wayback Machine page is the visitor's own archive: pages kept while they wer
 
 ---
 
-## Visual research catalog
+## 3. Visual research catalog
 
 **[Open it online](https://dangle-point.vercel.app/visual-research)** (best in a wide window). Five pages, turned sideways: scroll, drag, use ← / →, or click a page name at the bottom. The same catalog opens from **Visual research** on the home page of the browser.
 
-#### 1 · dangle / point
+#### Page 1 · dangle / point
 
 DANGLE hangs on strings; POINT is pinned, and every arrow is a pointer. Drag from a letter to point, click a hanging letter to cut its string: it falls, fades, and leaves a red **?**. Pointing at it again brings it back.
 
 ![Page 1: the dangle / point type study](docs/screenshots/vr-1-dangle-point.jpg)
 
-#### 2 · inspiration · dangle
+#### Page 2 · inspiration · dangle
 
 What I looked at first, sorted by verb. Dangle: things that hang and sway. Click a picture to open it; click a hanging one to cut it.
 
 ![Page 2: inspiration that dangles](docs/screenshots/vr-2-inspiration-dangle.jpg)
 
-#### 3 · inspiration · point
+#### Page 3 · inspiration · point
 
 Point: lines that join one thing to another.
 
 ![Page 3: inspiration that points](docs/screenshots/vr-3-inspiration-point.jpg)
 
-#### 4 · typography + drawing
+#### Page 4 · typography + drawing
 
 Six faces for one verb (click a row to set page 1 in that face), and the drawing studies from the board.
 
 ![Page 4: typography and drawing studies](docs/screenshots/vr-4-typography-drawing.jpg)
 
-#### 5 · interaction
+#### Page 5 · interaction
 
 From the pictures to the type study, in three steps: words on cards hung like photographs on threads; the card cut so each letter hangs on its own thread and POINT is pinned; then the paper dropped, so letters hang bare and the thread becomes a pointer.
 
