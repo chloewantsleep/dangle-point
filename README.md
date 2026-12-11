@@ -133,7 +133,7 @@ In the bottom-left corner, **Proposal** opens the project's proposal and critica
 
 ## 3. Visual research catalog
 
-**[Open it online](https://dangle-point.vercel.app/visual-research)** (best in a wide window). Five pages, turned sideways: scroll, drag, use ← / →, or click a page name at the bottom. The same catalog opens from **Visual research** on the home page of the browser.
+**[Open it online](https://dangle-point.vercel.app/visual-research)** (best in a wide window).
 
 #### Page 1 · dangle / point
 
@@ -143,25 +143,17 @@ DANGLE hangs on strings; POINT is pinned, and every arrow is a pointer. Drag fro
 
 #### Page 2 · inspiration · dangle
 
-What I looked at first, sorted by verb. Dangle: things that hang and sway. Click a picture to open it; click a hanging one to cut it.
-
 ![Page 2: inspiration that dangles](docs/screenshots/vr-2-inspiration-dangle.jpg)
 
 #### Page 3 · inspiration · point
-
-Point: lines that join one thing to another.
 
 ![Page 3: inspiration that points](docs/screenshots/vr-3-inspiration-point.jpg)
 
 #### Page 4 · typography + drawing
 
-Six faces for one verb (click a row to set page 1 in that face), and the drawing studies from the board.
-
 ![Page 4: typography and drawing studies](docs/screenshots/vr-4-typography-drawing.jpg)
 
 #### Page 5 · interaction
-
-From the pictures to the type study, in three steps: words on cards hung like photographs on threads; the card cut so each letter hangs on its own thread and POINT is pinned; then the paper dropped, so letters hang bare and the thread becomes a pointer.
 
 ![Page 5: from the pictures to the interaction, in three steps](docs/screenshots/vr-5-interaction.jpg)
 
